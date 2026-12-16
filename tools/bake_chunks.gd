@@ -10,6 +10,8 @@ var total := 0
 var merged_surfaces := 0
 var multimesh_count := 0
 var source_meshes := 0
+var terrain_fallback: Dictionary = {}
+var ground_material: ShaderMaterial
 
 func _initialize() -> void:
 	call_deferred("_bake")
@@ -29,6 +31,12 @@ func _asset(path: String) -> Array:
 		var obj := scene.instantiate()
 		_collect(obj, Transform3D.IDENTITY, result)
 		obj.free()
+		if terrain_fallback.has(path):
+			for item in result:
+				var ground: Mesh = item.mesh.duplicate() as Mesh
+				for surface in range(ground.get_surface_count()):
+					ground.surface_set_material(surface, ground_material)
+				item.mesh = ground
 		if result.is_empty():
 			invalid += 1
 			printerr("No static meshes: ", path)
@@ -62,6 +70,13 @@ func _matrix(m: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(m[0],m[1],m[2]),Vector3(m[4],m[5],m[6]),Vector3(m[8],m[9],m[10])),Vector3(m[12],m[13],m[14]))
 
 func _bake() -> void:
+	var repair: Variant = _read(ROOT + "Placement/material_repair.json")
+	if repair is Dictionary:
+		for path in repair.get("terrain_fallback", []):
+			terrain_fallback[String(path)] = true
+	ground_material = ShaderMaterial.new()
+	ground_material.shader = preload("res://shaders/ground_recovery.gdshader")
+	print("Terrain fallback meshes: ", terrain_fallback.size())
 	var index: Variant = _read(ROOT + "Placement/index.json")
 	if not index is Array or index.is_empty():
 		printerr("Missing source placement index")
@@ -123,7 +138,7 @@ func _bake() -> void:
 				unique.append({"mesh":mesh,"t":t,"merge":false})
 			else:
 				if not grouped.has(group):
-					grouped[group] = {"mesh":mesh,"transforms":[]}
+					grouped[group] = {"mesh":mesh,"transforms":[],"label":e.label}
 				grouped[group].transforms.append(t)
 			if _solid(String(e.label)):
 				var faces := mesh.get_faces()
@@ -147,6 +162,8 @@ func _bake() -> void:
 				mm.set_instance_transform(i,transforms[i])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = mm
+			if not _solid(String(group.label)):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_own(root,node)
 			multimesh_count += 1
 		# Combine only triangle surfaces with identical material and array format.

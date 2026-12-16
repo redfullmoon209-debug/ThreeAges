@@ -30,6 +30,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y p7zip-full
           python3 tools/prepare_map.py
+      - name: Recover material inputs
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.movement_only }}
+        run: |
+          python3 -m pip install pillow
+          python3 tools/repair_materials.py
       - name: Download Godot and matching export templates
         run: |
           set -euo pipefail

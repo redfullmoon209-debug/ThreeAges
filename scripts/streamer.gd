@@ -1,8 +1,8 @@
 extends Node3D
 
 const INDEX := "res://Assets/MainCity/Chunks/index.json"
-const LOAD_DISTANCE := 125.0
-const UNLOAD_DISTANCE := 175.0
+const LOAD_DISTANCE := 85.0
+const UNLOAD_DISTANCE := 125.0
 var player: Node3D
 var records: Array = []
 var active: Dictionary = {}

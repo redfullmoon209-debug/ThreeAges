@@ -10,6 +10,7 @@ var spawn_wait := 0.0
 var actual_map := false
 
 func _ready() -> void:
+	get_viewport().scaling_3d_scale = 0.8
 	var env := WorldEnvironment.new()
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_SKY
@@ -22,6 +23,8 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 55.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -37,7 +40,7 @@ func _ready() -> void:
 	add_child(streamer)
 	actual_map = streamer.setup(player)
 	if actual_map:
-		player.position = Vector3(0, 30, 0)
+		player.position = Vector3(9, 30, 9)
 		spawn_pending = true
 	else:
 		var floor_body := StaticBody3D.new()
@@ -61,7 +64,7 @@ func _physics_process(delta: float) -> void:
 		spawn_wait += delta
 		if spawn_wait > 0.5:
 			var space := get_world_3d().direct_space_state
-			var query := PhysicsRayQueryParameters3D.create(Vector3(0, 500, 0), Vector3(0, -500, 0))
+			var query := PhysicsRayQueryParameters3D.create(Vector3(9, 500, 9), Vector3(9, -500, 9))
 			query.exclude = [player.get_rid()]
 			var hit := space.intersect_ray(query)
 			if not hit.is_empty():

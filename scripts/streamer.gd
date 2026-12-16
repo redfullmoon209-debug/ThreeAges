@@ -46,7 +46,7 @@ func _refresh() -> void:
 		if loading.size() >= 3:
 			break
 		var path := String(r.path)
-		if ResourceLoader.load_threaded_request(path,"PackedScene",false) == OK:
+		if OS.has_feature("web") or ResourceLoader.load_threaded_request(path,"PackedScene",false) == OK:
 			loading[path] = r
 		else:
 			failures += 1
@@ -57,7 +57,8 @@ func _process(delta: float) -> void:
 	if records.is_empty():
 		return
 	for path in loading.keys():
-		var state := ResourceLoader.load_threaded_get_status(path)
+		var web := OS.has_feature("web")
+		var state := ResourceLoader.THREAD_LOAD_LOADED if web else ResourceLoader.load_threaded_get_status(path)
 		if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			continue
 		var r: Dictionary = loading[path]
@@ -66,7 +67,7 @@ func _process(delta: float) -> void:
 			failures += 1
 			push_error("Chunk load failed: "+path)
 			continue
-		var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+		var scene := (ResourceLoader.load(path, "PackedScene") if web else ResourceLoader.load_threaded_get(path)) as PackedScene
 		if scene == null:
 			failures += 1
 			continue

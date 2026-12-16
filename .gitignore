@@ -1,3 +1,5 @@
 /.godot/
 /Assets/MainCity/
 /build/
+
+/.browser-build/

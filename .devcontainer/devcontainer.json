@@ -1,0 +1,14 @@
+{
+  "name": "ThreeAges Chrome preview",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "ThreeAges Chrome",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postStartCommand": "bash browser/start.sh"
+}

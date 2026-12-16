@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not OS.has_feature("web")
 	sun.directional_shadow_max_distance = 55.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
@@ -77,6 +77,10 @@ func _physics_process(delta: float) -> void:
 		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
 		if spawn_pending:
 			status.text += " | loading spawn"
+		if OS.has_feature("web"):
+			status.text += "\nCHROME PREVIEW - central city only; PC visuals differ"
+			if player.enabled and Vector2(player.position.x,player.position.z).length() > 120.0:
+				player.respawn(player.checkpoint)
 	else:
 		status.text = "MOVEMENT TEST ONLY - real map archive not prepared"
 	status.text += "\nWASD walk | Shift run | Space jump | R reset | Mouse orbit | Wheel zoom | Esc release mouse"

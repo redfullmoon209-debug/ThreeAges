@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 				status.text = "Map loaded but spawn ground not found at origin. Spawn needs calibration."
 				return
 	if actual_map:
-		status.text = "MainCity | cells: %d | pending: %d" % [streamer.active_count(), streamer.pending_count()]
+		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
 		if spawn_pending:
 			status.text += " | loading spawn"
 	else:

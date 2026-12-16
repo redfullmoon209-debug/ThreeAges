@@ -49,6 +49,15 @@ jobs:
           godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
           godot --headless --path . --check-only --script res://scripts/main.gd
+      - name: Bake static map chunks and shared instances
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.movement_only }}
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tools/bake_chunks.gd 2>&1 | tee /tmp/bake.log
+          grep -q BAKE_OK /tmp/bake.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/bake.log; then exit 1; fi
+          test -s Assets/MainCity/Chunks/index.json
+          cat Assets/MainCity/Chunks/report.json
       - name: Export Windows
         run: |
           mkdir -p build

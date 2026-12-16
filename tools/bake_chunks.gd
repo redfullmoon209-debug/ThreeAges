@@ -129,6 +129,7 @@ func _bake() -> void:
 		var grouped: Dictionary = {}
 		var unique: Array = []
 		var collision_faces := PackedVector3Array()
+		var ground_faces := PackedVector3Array()
 		for e in entries:
 			var mesh: Mesh = e.mesh
 			var t: Transform3D = e.transform
@@ -144,9 +145,14 @@ func _bake() -> void:
 				var faces := mesh.get_faces()
 				var invert := t.basis.determinant() < 0.0
 				for i in range(0,faces.size()-2,3):
-					collision_faces.append(t * faces[i])
-					collision_faces.append(t * faces[i+(2 if invert else 1)])
-					collision_faces.append(t * faces[i+(1 if invert else 2)])
+					if "landscapecomponent" in String(e.label).to_lower():
+						ground_faces.append(t * faces[i])
+						ground_faces.append(t * faces[i+(2 if invert else 1)])
+						ground_faces.append(t * faces[i+(1 if invert else 2)])
+					else:
+						collision_faces.append(t * faces[i])
+						collision_faces.append(t * faces[i+(2 if invert else 1)])
+						collision_faces.append(t * faces[i+(1 if invert else 2)])
 			source_meshes += 1
 		for group in grouped.values():
 			var mesh: Mesh = group.mesh
@@ -206,6 +212,16 @@ func _bake() -> void:
 			concave.set_faces(collision_faces)
 			col.shape = concave
 			_own(body,col,root)
+		if not ground_faces.is_empty():
+			var ground_body := StaticBody3D.new()
+			ground_body.collision_layer = 2
+			_own(root,ground_body)
+			var ground_col := CollisionShape3D.new()
+			var ground_shape := ConcavePolygonShape3D.new()
+			ground_shape.set_faces(ground_faces)
+			ground_shape.backface_collision = true
+			ground_col.shape = ground_shape
+			_own(ground_body,ground_col,root)
 		var scene := PackedScene.new()
 		if scene.pack(root) != OK:
 			printerr("Pack failed: ",key)
@@ -254,7 +270,7 @@ func _mergeable(mesh: ArrayMesh) -> bool:
 	return mesh.get_blend_shape_count() == 0
 
 func _solid(label: String) -> bool:
-	for word in ["flower","grass","fern","bush","leaves","foliage","skybox","skydome","particle","mist","waterplane","water_surface"]:
+	for word in ["flower","sm_grass","ta_grass_","fern","bush","leaves","foliage","skybox","skydome","particle","mist","waterplane","water_surface","plazawater","waterjet","water_jet","waterfall","waterstream","water_stream"]:
 		if word in label:
 			return false
 	return true

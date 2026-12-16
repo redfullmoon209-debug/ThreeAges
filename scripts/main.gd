@@ -8,6 +8,7 @@ var status: Label
 var spawn_pending := false
 var spawn_wait := 0.0
 var actual_map := false
+const SPAWN_CENTER := Vector3(9, 0, 9)
 
 func _ready() -> void:
 	get_viewport().scaling_3d_scale = 0.8
@@ -56,23 +57,21 @@ func _ready() -> void:
 		box.size = mesh.size
 		shape.shape = box
 		floor_body.add_child(shape)
-		player.position = Vector3(0, 1, 0)
+		player.respawn(Vector3(0, 1, 0))
 		player.enabled = true
 
 func _physics_process(delta: float) -> void:
 	if actual_map and spawn_pending and streamer.initial_ready():
 		spawn_wait += delta
 		if spawn_wait > 0.5:
-			var space := get_world_3d().direct_space_state
-			var query := PhysicsRayQueryParameters3D.create(Vector3(9, 500, 9), Vector3(9, -500, 9))
-			query.exclude = [player.get_rid()]
-			var hit := space.intersect_ray(query)
-			if not hit.is_empty():
-				player.position = hit.position + Vector3.UP * 0.1
+			var spawn: Variant = _find_safe_spawn()
+			if spawn != null:
+				player.respawn(spawn)
 				player.enabled = true
 				spawn_pending = false
 			else:
-				status.text = "Map loaded but spawn ground not found at origin. Spawn needs calibration."
+				status.text = "No clear terrain spawn found. Retrying."
+				spawn_wait = 0.0
 				return
 	if actual_map:
 		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
@@ -80,4 +79,30 @@ func _physics_process(delta: float) -> void:
 			status.text += " | loading spawn"
 	else:
 		status.text = "MOVEMENT TEST ONLY - real map archive not prepared"
-	status.text += "\nWASD walk | Shift run | Space jump | Mouse orbit | Wheel zoom | Esc release mouse"
+	status.text += "\nWASD walk | Shift run | Space jump | R reset | Mouse orbit | Wheel zoom | Esc release mouse"
+
+func _find_safe_spawn() -> Variant:
+	var space := get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.30
+	var candidates: Array[Vector3] = [SPAWN_CENTER]
+	for distance in [12.0, 18.0, 25.0, 35.0]:
+		for i in range(12):
+			var angle := TAU * float(i) / 12.0
+			candidates.append(Vector3(cos(angle)*distance,0,sin(angle)*distance))
+	for p in candidates:
+		var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 500.0,p - Vector3.UP * 500.0,2,[player.get_rid()])
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or Vector3(hit.normal).y < 0.7:
+			continue
+		var foot: Vector3 = hit.position + Vector3.UP * 0.12
+		var check := PhysicsShapeQueryParameters3D.new()
+		check.shape = capsule
+		check.transform = Transform3D(Basis.IDENTITY,foot + Vector3.UP * 0.70)
+		check.collision_mask = 1
+		check.exclude = [player.get_rid()]
+		if not space.intersect_shape(check,8).is_empty():
+			continue
+		return foot
+	return null

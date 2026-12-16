@@ -8,8 +8,27 @@ var visual: Node3D
 var limbs: Array[Node3D] = []
 var phase := 0.0
 var enabled := false
+var jump_buffer := 0.0
+var coyote := 0.0
+var jump_down := false
+var checkpoint := Vector3.ZERO
+var has_checkpoint := false
+
+func respawn(at: Vector3) -> void:
+	position = at
+	velocity = Vector3.ZERO
+	jump_buffer = 0.0
+	coyote = 0.0
+	checkpoint = at
+	has_checkpoint = true
+	reset_physics_interpolation()
+
 
 func _ready() -> void:
+	collision_mask = 3
+	floor_snap_length = 0.25
+	floor_max_angle = deg_to_rad(55.0)
+	safe_margin = 0.015
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.28
@@ -39,6 +58,7 @@ func _ready() -> void:
 	arm = SpringArm3D.new()
 	camera_pivot.add_child(arm)
 	arm.spring_length = 4.5
+	arm.collision_mask = 3
 	arm.add_excluded_object(get_rid())
 	var camera := Camera3D.new()
 	arm.add_child(camera)
@@ -81,6 +101,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
+	if has_checkpoint and (Input.is_physical_key_pressed(KEY_R) or position.y < checkpoint.y - 35.0):
+		respawn(checkpoint)
+		return
+	var pressed := Input.is_physical_key_pressed(KEY_SPACE)
+	if pressed and not jump_down:
+		jump_buffer = 0.20
+	jump_down = pressed
+	jump_buffer = maxf(0.0, jump_buffer - delta)
+	if is_on_floor():
+		coyote = 0.14
+	else:
+		coyote = maxf(0.0, coyote - delta)
 	var direction := Vector3(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), 0, float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	direction = direction.normalized().rotated(Vector3.UP, yaw)
 	var running := Input.is_physical_key_pressed(KEY_SHIFT)
@@ -89,8 +121,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = direction.z * speed
 	if not is_on_floor():
 		velocity.y -= 16.0 * delta
-	elif Input.is_physical_key_pressed(KEY_SPACE):
-		velocity.y = 5.0
+	else:
+		velocity.y = -0.1
+	if jump_buffer > 0.0 and coyote > 0.0:
+		velocity.y = 8.0
+		jump_buffer = 0.0
+		coyote = 0.0
 	move_and_slide()
 	if direction.length_squared() > 0.01:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, direction.z), delta * 10.0)

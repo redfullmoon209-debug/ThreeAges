@@ -1,0 +1,52 @@
+name: Windows PC playtest
+on:
+  workflow_dispatch:
+    inputs:
+      movement_only:
+        description: "Build movement-only demo (no actual map)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare map (requires all archive parts)
+        if: ${{ !inputs.movement_only }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          python3 tools/prepare_map.py
+      - name: Download Godot and matching export templates
+        run: |
+          set -euo pipefail
+          version=4.5.2
+          base=https://github.com/godotengine/godot-builds/releases/download/$version-stable
+          curl -fL --retry 3 "$base/Godot_v$version-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v$version-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v$version-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fL --retry 3 "$base/Godot_v$version-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/$version.stable"
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/$version.stable/"
+      - name: Import and check scripts
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
+          godot --headless --path . --check-only --script res://scripts/main.gd
+      - name: Export Windows
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/ThreeAges.exe
+          test -s build/ThreeAges.exe
+          test -s build/ThreeAges.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.movement_only && 'ThreeAges_MovementOnly_Windows' || 'ThreeAges_Windows' }}
+          path: build/
+          if-no-files-found: error

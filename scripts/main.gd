@@ -2,8 +2,8 @@ extends Node3D
 
 const Player = preload("res://scripts/player.gd")
 const Streamer = preload("res://scripts/streamer.gd")
-var player: CharacterBody3D
-var streamer: Node3D
+var player: Player
+var streamer: Streamer
 var status: Label
 var spawn_pending := false
 var spawn_wait := 0.0

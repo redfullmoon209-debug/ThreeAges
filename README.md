@@ -1,11 +1,8 @@
 # ThreeAges — สามวัยพิชิตอสูร
-PC MMORPG prototype. Phase 1 level 1–100, planned cap 1000.
-
-## Current status
-Temporary child-scale procedural character, walk/run/jump/orbit camera and a first cell-streaming implementation. No final character art. Without extracted map, the main scene explicitly shows a movement-only test floor. Real map integration requires every 7z volume and actual Godot import/play verification. Fountain effects, distant skyline, collision optimization, spawn calibration and final rendering remain unverified or pending.
-
-## Local test
-Godot 4.5.2 recommended. To prepare real map run `python tools/prepare_map.py` with 7-Zip CLI installed; open project.godot and wait for import. F5 plays. WASD, Shift, Space, mouse, wheel; Esc releases mouse, right click captures it. Desktop renderer targets Forward+. Actual map import and GPU performance must be verified.
-
-## Windows build
-Use matching Godot export templates. After preparing assets and importing, export Windows Desktop preset. Do not treat movement-only preview as map acceptance.
+Godot 4.5.2 / Compatibility (WebGL2). Mobile-first.
+Play: https://redfullmoon209-debug.github.io/ThreeAges/
+Push to main triggers .github/workflows/godot-web-export.yml: audit models, curate art, import, export, test Chromium, deploy and test live Pages.
+Scene: scenes/MainCity.tscn. City: clean_city/city.gd. Characters: scripts/player.gd and assets/characters/README.md.
+Controls: WASD, Shift, Space, right mouse orbit, wheel zoom with avatar, mobile joystick/jump. Missing rigs use an invisible exploration controller, never a rendered geometric avatar.
+Historical inventory: docs/ASSET_INVENTORY.csv. Current full scan: Actions artifact ThreeAges_Model_Inventory.
+Original 35-part archive retained. No verified AAAA visual quality or real-device FPS yet. ACES, basic shadows and exponential fog; no SSAO or volumetric fog in Godot 4.5 Compatibility.

@@ -1,82 +1,10 @@
-name: Chrome city preview
+name: Chrome city preview (retired)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'browser/**'
-      - 'clean_city/**'
-      - '.github/workflows/web-preview.yml'
-      - 'scripts/**'
-      - 'shaders/**'
-      - 'tools/**'
-      - 'scenes/**'
-      - 'project.godot'
   workflow_dispatch:
-concurrency:
-  group: mobile-web-main
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  preview:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - name: Prepare selected original art only
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-          python3 -m pip install pillow
-          python3 tools/prepare_map.py
-          python3 clean_city/curate_art.py
-      - name: Download Godot and matching export templates
-        run: |
-          set -euo pipefail
-          version=4.5.2
-          base=https://github.com/godotengine/godot-builds/releases/download/$version-stable
-          curl -fL --retry 3 "$base/Godot_v$version-stable_linux.x86_64.zip" -o /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v$version-stable_linux.x86_64
-          sudo ln -sf /tmp/godot/Godot_v$version-stable_linux.x86_64 /usr/local/bin/godot
-          curl -fL --retry 3 "$base/Godot_v$version-stable_export_templates.tpz" -o /tmp/templates.zip
-          unzip -q /tmp/templates.zip -d /tmp/godot-templates
-          mkdir -p "$HOME/.local/share/godot/export_templates/$version.stable"
-          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/$version.stable/"
-      - name: Import and check scripts
-        run: |
-          set -o pipefail
-          godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
-          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
-          godot --headless --path . --check-only --script res://clean_city/main.gd
-      - name: Select only new city resources
-        run: python3 clean_city/select_export.py
-      - name: Export Web
-        run: |
-          mkdir -p build/web
-          godot --headless --path . --export-release "Web Preview" build/web/index.html
-          test -s build/web/index.html
-          test -s build/web/index.pck
-          du -h build/web/index.pck
-          test $(stat -c%s build/web/index.pck) -lt 62914560
-      - name: Add loading and startup diagnostics
-        run: python3 browser/patch_shell.py
-      - name: Create versioned release (same method as CorpseWar)
-        run: python3 browser/version_release.py
-      - name: Browser acceptance before publication
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-          python3 -m http.server 8765 --directory build/web >/tmp/webserver.log 2>&1 &
-          node browser/smoke.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ThreeAges_Browser_Smoke
-          path: browser-smoke*.png
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ThreeAges_Chrome
-          path: build/web/
-          if-no-files-found: error
+      - run: echo "Use Godot Web Export instead."

@@ -9,6 +9,10 @@ const {chromium}=require('playwright');
  try {
    await page.goto(process.env.THREEAGES_TEST_URL || 'http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
    await page.waitForURL(url => /\/v[0-9a-f]{12}\/$/.test(url.pathname), {timeout:60000,waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>window.threeAgesState==='menu',{},{timeout:300000});
+   await page.screenshot({path:'browser-smoke-menu.png'});
+   await page.locator('canvas').first().focus();
+   await page.keyboard.press('Enter',{delay:150});
    const deadline=Date.now()+300000;
    while(Date.now()<deadline){if(fatal) throw new Error(fatal); const state=await page.evaluate(()=>window.threeAgesState).catch(()=>null); if(state==='playable') break; if(['map_failed','map_missing'].includes(state)) throw new Error('Map startup failed'); await new Promise(r=>setTimeout(r,1000));}
    if(!(await page.evaluate(()=>window.threeAgesState==='playable'))) throw new Error('Playable state not reached');

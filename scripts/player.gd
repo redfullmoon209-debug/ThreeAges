@@ -5,7 +5,10 @@ var pitch := -0.25
 var camera_pivot: Node3D
 var arm: SpringArm3D
 var visual: Node3D
-var limbs: Array[Node3D] = []
+var rig: Node3D
+var animator: AnimationPlayer
+var clips: Dictionary = {}
+var avatar_gender := ""
 var phase := 0.0
 var enabled := false
 var touch_move := Vector2.ZERO
@@ -16,7 +19,7 @@ func touch_jump() -> void:
 func orbit(relative: Vector2) -> void:
 	yaw -= relative.x * 0.003
 	pitch = clampf(pitch - relative.y * 0.003, -1.1, 0.45)
-	camera_pivot.rotation = Vector3(pitch, yaw, 0)
+	# Smooth orbit applied in _process.
 var jump_buffer := 0.0
 var coyote := 0.0
 var jump_down := false
@@ -47,26 +50,13 @@ func _ready() -> void:
 	add_child(col)
 	visual = Node3D.new()
 	add_child(visual)
-	_part(visual, Vector3(0, 0.84, 0), Vector3(0.43, 0.49, 0.26), Color(0.16, 0.48, 0.68), false)
-	_part(visual, Vector3(0, 1.21, 0), Vector3(0.34, 0.36, 0.34), Color(0.88, 0.65, 0.46), true)
-	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		visual.add_child(leg)
-		leg.position = Vector3(side * 0.13, 0.60, 0)
-		_part(leg, Vector3(0, -0.25, 0), Vector3(0.19, 0.50, 0.21), Color(0.23, 0.24, 0.31), false)
-		limbs.append(leg)
-		var hand := Node3D.new()
-		visual.add_child(hand)
-		hand.position = Vector3(side * 0.30, 1.0, 0)
-		_part(hand, Vector3(0, -0.19, 0), Vector3(0.14, 0.38, 0.15), Color(0.88, 0.65, 0.46), false)
-		limbs.append(hand)
 	camera_pivot = Node3D.new()
 	add_child(camera_pivot)
-	camera_pivot.position.y = 1.1
+	camera_pivot.position.y = 1.45
 	camera_pivot.rotation.x = pitch
 	arm = SpringArm3D.new()
 	camera_pivot.add_child(arm)
-	arm.spring_length = 4.5
+	arm.spring_length = 0.08
 	arm.collision_mask = 3
 	arm.add_excluded_object(get_rid())
 	var camera := Camera3D.new()
@@ -76,37 +66,108 @@ func _ready() -> void:
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _part(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color, round_shape: bool) -> void:
-	var obj := MeshInstance3D.new()
-	if round_shape:
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.5
-		sphere.height = 1.0
-		obj.mesh = sphere
+func _model_path(gender: String) -> String:
+	for ext in ["tscn","glb","gltf","fbx"]:
+		var path := "res://assets/characters/"+gender+"."+ext
+		if ResourceLoader.exists(path):
+			return path
+	return ""
+
+func _valid_rig(model: Node3D) -> bool:
+	var skeleton_ok := false
+	for node in model.find_children("*","Skeleton3D",true,false):
+		if (node as Skeleton3D).get_bone_count() >= 15:
+			skeleton_ok = true
+	var skin_ok := false
+	for node in model.find_children("*","MeshInstance3D",true,false):
+		if (node as MeshInstance3D).skin != null:
+			skin_ok = true
+	return skeleton_ok and skin_ok
+
+func available(gender: String) -> bool:
+	var path := _model_path(gender)
+	if path.is_empty():
+		return false
+	var scene := ResourceLoader.load(path) as PackedScene
+	if scene == null:
+		return false
+	var sample := scene.instantiate() as Node3D
+	if sample == null:
+		return false
+	var valid := _valid_rig(sample)
+	sample.free()
+	return valid
+
+func set_character(gender: String) -> bool:
+	var path := _model_path(gender)
+	if path.is_empty():
+		return false
+	var scene := ResourceLoader.load(path) as PackedScene
+	if scene == null:
+		return false
+	var sample := scene.instantiate() as Node3D
+	if sample == null:
+		return false
+	if not _valid_rig(sample):
+		sample.free()
+		return false
+	if is_instance_valid(rig):
+		rig.queue_free()
+	rig = sample
+	visual.add_child(rig)
+	avatar_gender = gender
+	var players := rig.find_children("*","AnimationPlayer",true,false)
+	if not players.is_empty():
+		animator = players[0] as AnimationPlayer
 	else:
-		var cube := BoxMesh.new()
-		obj.mesh = cube
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	obj.material_override = mat
-	parent.add_child(obj)
-	obj.position = pos
-	obj.scale = dimensions
+		animator = AnimationPlayer.new()
+		rig.add_child(animator)
+		animator.root_node = NodePath("..")
+	var lib_path := "res://assets/characters/"+gender+"_motion.tres"
+	if ResourceLoader.exists(lib_path):
+		var lib := ResourceLoader.load(lib_path) as AnimationLibrary
+		if lib != null and not animator.has_animation_library(&"motion"):
+			animator.add_animation_library(&"motion",lib)
+	clips.clear()
+	for clip in animator.get_animation_list():
+		var low := String(clip).to_lower()
+		for state in ["idle","walk","run","jump"]:
+			if state in low and not clips.has(state):
+				clips[state] = clip
+				if state != "jump":
+					animator.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	arm.spring_length = 4.5
+	_animate("idle")
+	return true
+
+func _animate(state: String) -> void:
+	if animator == null:
+		return
+	var clip := StringName(clips.get(state,clips.get("idle","")))
+	if clip != &"" and animator.current_animation != clip:
+		animator.play(clip,0.15)
+
+func _process(delta: float) -> void:
+	var weight := 1.0-exp(-delta*18.0)
+	camera_pivot.rotation.x = lerp_angle(camera_pivot.rotation.x,pitch,weight)
+	camera_pivot.rotation.y = lerp_angle(camera_pivot.rotation.y,yaw,weight)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not enabled:
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and avatar_gender != "":
 			arm.spring_length = maxf(2.0, arm.spring_length - 0.5)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and avatar_gender != "":
 			arm.spring_length = minf(12.0, arm.spring_length + 0.5)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.003
 		pitch = clampf(pitch - event.relative.y * 0.003, -1.1, 0.45)
-		camera_pivot.rotation = Vector3(pitch, yaw, 0)
+		# Smooth orbit applied in _process.
 
 func _physics_process(delta: float) -> void:
 	if not enabled:
@@ -141,9 +202,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if direction.length_squared() > 0.01:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, direction.z), delta * 10.0)
-		phase += delta * (12.0 if running else 7.0)
-		for i in range(limbs.size()):
-			limbs[i].rotation.x = sin(phase) * (0.7 if running else 0.4) * (1.0 if i == 0 or i == 3 else -1.0)
+	if not is_on_floor():
+		_animate("jump")
+	elif direction.length_squared()>0.01:
+		_animate("run" if running else "walk")
 	else:
-		for limb in limbs:
-			limb.rotation.x = lerpf(limb.rotation.x, 0.0, delta * 10.0)
+		_animate("idle")

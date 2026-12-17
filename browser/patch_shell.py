@@ -19,14 +19,14 @@ window.threeAgesState = 'downloading';
  };
  window.threeAgesError=(message)=>{box.style.display='flex';msg.textContent='เปิดเกมไม่สำเร็จ';detail.textContent=String(message).slice(0,500);progress.style.display='none';};
  window.addEventListener('threeages-state',()=>{
-   if(window.threeAgesState==='playable'){box.style.display='none';}
-   else if(window.threeAgesState==='map_loading'){msg.textContent='กำลังประกอบเมืองและหาจุดเกิดตัวละคร';detail.textContent='กำลังจัดฉากเมืองและตรวจพื้นเดิน';progress.removeAttribute('value');}
+   if(['playable','menu'].includes(window.threeAgesState)){box.style.display='none';}
+   else if(window.threeAgesState==='map_loading'){box.style.display='flex';msg.textContent='กำลังประกอบเมืองและหาจุดเกิดตัวละคร';detail.textContent='กำลังจัดฉากเมืองและตรวจพื้นเดิน';progress.removeAttribute('value');}
    else if(window.threeAgesState==='map_failed'){window.threeAgesError('โหลดก้อนแมพไม่สำเร็จ กรุณารีเฟรช');}
    else if(window.threeAgesState==='map_missing'){window.threeAgesError('ไม่พบข้อมูลแมพในเกมที่เผยแพร่');}
  });
  window.addEventListener('error', e=>window.threeAgesError(e.message||'Browser error'));
  window.addEventListener('unhandledrejection',e=>window.threeAgesError(e.reason));
- setTimeout(()=>{if(window.threeAgesState!=='playable' && msg.textContent!=='เปิดเกมไม่สำเร็จ'){detail.textContent='เกมยังเริ่มไม่สำเร็จ หากข้อความนี้ค้าง กรุณารีเฟรชและแจ้งทีมพัฒนา';}},90000);
+ setTimeout(()=>{if(!['playable','menu'].includes(window.threeAgesState) && msg.textContent!=='เปิดเกมไม่สำเร็จ'){detail.textContent='เกมยังเริ่มไม่สำเร็จ หากข้อความนี้ค้าง กรุณารีเฟรชและแจ้งทีมพัฒนา';}},90000);
 })();
 </script>
 '''

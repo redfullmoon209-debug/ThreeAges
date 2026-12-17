@@ -17,6 +17,14 @@ groups={
  "bush":["sm_bush_01a","sm_fern_01"],
  "rock":["sm_med_rock_02","sm_rock_02"],
  "flower":["sm_wildflowers1"],
+ "wall":["castle_wall_4"],
+ "tower":["castle_tower_5","castle_tower_2"],
+ "shrine":["shrine_tower_02"],
+ "lamp":["marshland_lamppost"],
+ "brazier":["mountainvillage_brazier"],
+ "crate":["crate_barrel_merged"],
+ "well":["bb_well"],
+ "cliff":["sm_starter_cliff_a","sm_starter_cliff_b"],
 }
 models=sorted((src/"Models").glob("*/mesh.gltf"))
 stats={}

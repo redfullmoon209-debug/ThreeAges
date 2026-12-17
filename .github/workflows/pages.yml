@@ -1,84 +1,10 @@
-name: Publish Chrome game to GitHub Pages
+name: Publish Chrome game to GitHub Pages (retired)
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Chrome city preview"]
-    types: [completed]
-    branches: [main]
 permissions:
   contents: read
-  actions: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  deploy:
-    if: ${{ github.event.repository.private == false && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+  retired:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Find successful Chrome build
-        id: build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT_RUN: ${{ github.event.workflow_run.id }}
-        run: |
-          set -euo pipefail
-          run="$EVENT_RUN"
-          if [ -z "$run" ]; then
-            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-preview.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          fi
-          test -n "$run"
-          echo "run_id=$run" >> "$GITHUB_OUTPUT"
-      - uses: actions/configure-pages@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: ThreeAges_Chrome
-          run-id: ${{ steps.build.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: site
-      - name: Validate website
-        run: |
-          test -s site/index.html
-          test -s site/version.txt
-          release="v$(cut -c1-12 site/version.txt)"
-          test -s "site/$release/index.html"
-          test -s "site/$release/index.pck"
-          test -s "site/$release/index.wasm"
-          touch site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4
-        id: deployment
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: browser
-          persist-credentials: false
-          path: checks
-      - name: Verify published website in Chromium
-        env:
-          THREEAGES_TEST_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          set -eu
-          export THREEAGES_EXPECT_VERSION="$(cat site/version.txt)"
-          for i in $(seq 1 20); do
-            if [ "$(curl -fsSL --max-time 15 "${THREEAGES_TEST_URL%/}/version.txt?build=$THREEAGES_EXPECT_VERSION" || true)" = "$THREEAGES_EXPECT_VERSION" ]; then break; fi
-            sleep 6
-          done
-          test "$(curl -fsSL --max-time 15 "${THREEAGES_TEST_URL%/}/version.txt?build=$THREEAGES_EXPECT_VERSION")" = "$THREEAGES_EXPECT_VERSION"
-          export THREEAGES_TEST_URL="${THREEAGES_TEST_URL%/}/?build=$THREEAGES_EXPECT_VERSION"
-          cd checks
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-          node browser/smoke.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ThreeAges_Live_Browser_Check
-          path: checks/browser-smoke*.png
-          if-no-files-found: ignore
+      - run: echo "Use Godot Web Export instead."

@@ -159,13 +159,26 @@ func _geometry() -> void:
 	# Separate residential and service buildings from the central avenue.
 	for sx in [-1.0,1.0]:
 		for sz in [-1.0,1.0]:
-			var p := Vector3(sx*23,0,sz*23)
-			_building(p,PI*0.5 if sx<0 else -PI*0.5,1.0,false)
+			var p := Vector3(sx*(23.0+rng.randf_range(-2,2)),0,sz*(23.0+rng.randf_range(-2,2)))
+			_building(p,(PI*0.5 if sx<0 else -PI*0.5)+rng.randf_range(-0.13,0.13),1.0,false)
+			_art("crate",p+Vector3(-sx*6.6,0,sz*2),1.8,0.3)
+			_art("brazier",p+Vector3(-sx*6.9,0,-sz*2),0.95,0)
 			_building(Vector3(sx*37,0,sz*35),0.0 if sz<0 else PI,1.12,true)
 			_garden(Vector3(sx*11,0,sz*21))
 			_garden(Vector3(sx*26,0,sz*9))
 	# Main hall beyond the north gate avenue, aligned with the city axis.
-	_building(Vector3(0,0,-38),0,1.30,true)
+	_box(Vector3(0,0.35,-40),Vector3(18,0.70,15),"stone_light")
+	_collision(Vector3(0,0.35,-40),Vector3(18,0.70,15))
+	_ramp(Vector3(0,0.25,-30.25),Vector3(6,0.18,4.6),atan2(0.70,4.5))
+	_building(Vector3(0,0.70,-40),0,1.30,true)
+	_art("shrine",Vector3(0,0.70,-45),7.0,0)
+	for sx in [-1.0,1.0]:
+		_art("well",Vector3(sx*11.5,0,-9),2.2,0)
+		_art("tower",Vector3(sx*48,0,-50),9.0,0)
+		_art("tower",Vector3(sx*48,0,50),9.0,PI)
+	for j in range(12):
+		var a := TAU*float(j)/12.0
+		_art("cliff",Vector3(cos(a)*73,-0.3,sin(a)*73),rng.randf_range(12,21),a)
 	for i in range(8):
 		var a := TAU*float(i)/8.0+PI/8.0
 		var p := Vector3(cos(a)*20.5,0,sin(a)*20.5)
@@ -229,6 +242,8 @@ func _garden(p: Vector3) -> void:
 		_box(p+Vector3(x,0.2,4.1),Vector3(0.18,0.40,0.48),"stone_dark")
 
 func _lantern(p: Vector3) -> void:
+	if _art("lamp",p,1.2,0).size.length_squared()>0.0:
+		return
 	_box(p+Vector3.UP*0.18,Vector3(0.65,0.36,0.65),"stone")
 	_box(p+Vector3.UP*1.7,Vector3(0.22,3.0,0.22),"wood_dark")
 	_place("cylinder","lantern",p+Vector3.UP*3.05,Vector3(0.65,0.76,0.65))
@@ -362,6 +377,23 @@ func _art(role: String, p: Vector3, size: float, angle: float = 0.0) -> AABB:
 	wrapper.add_child(anchor)
 	anchor.add_child(sample)
 	for n in sample.find_children("*","MeshInstance3D",true,false):
-		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if role in ["house_a","house_b","gate","tower","shrine","wall"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return AABB(Vector3.ZERO,bounds.size*factor)
 
+
+func _ramp(p: Vector3, dimensions: Vector3, angle: float) -> void:
+	var body := StaticBody3D.new()
+	body.position = p
+	body.rotation.x = angle
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	body.add_child(col)
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	var obj := MeshInstance3D.new()
+	obj.mesh = mesh
+	obj.material_override = mats["stone_light"]
+	body.add_child(obj)
+	add_child(body)

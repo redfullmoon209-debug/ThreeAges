@@ -14,6 +14,10 @@ files={
 "RockPath_Square_Small_1.bin":"e95e2137c275066e970c1e0dc88c4d595b19294d",
 "RockPath_Square_Small_2.gltf":"4bfb9f10cb263586dc35b7841fe6d05288071fae",
 "RockPath_Square_Small_2.bin":"83864d1fc082cbc97d8fd3933763274d9a3057c2",
+"RockPath_Square_Wide.gltf":"0ec84790440029d9349fdd255201631e1d06a0a1",
+"RockPath_Square_Wide.bin":"5efedd52a9ca244788fd8d01e8a4f0dc57ed3fdc",
+"RockPath_Round_Wide.gltf":"4d6e6bd0c103008d43d960692db3098bc0b5c4fa",
+"RockPath_Round_Wide.bin":"02e524ebbd346914d7dbf4b8d482478788f41ea9",
 }
 for name,sha in files.items():
     with urlopen(Request(base+name,headers={"User-Agent":"ThreeAges-build"}),timeout=60) as r:

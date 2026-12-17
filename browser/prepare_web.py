@@ -65,7 +65,7 @@ elif mode=="post":
     for r in selected:
         r.pop("pack",None)
     index.write_text(json.dumps(selected))
-    files=["res://scenes/main.tscn","res://Assets/MainCity/SharedStone/RockPath_Square_Small_1.gltf","res://Assets/MainCity/SharedStone/RockPath_Square_Small_2.gltf","res://Assets/MainCity/SharedStone/PathRocks_Diffuse.png"]
+    files=["res://scenes/main.tscn","res://Assets/MainCity/SharedStone/RockPath_Square_Wide.gltf","res://Assets/MainCity/SharedStone/RockPath_Round_Wide.gltf","res://Assets/MainCity/SharedStone/PathRocks_Diffuse.png"]
     for folder,pattern in (("scripts","*.gd"),("shaders","*.gdshader")):
         files.extend("res://"+f.relative_to(root).as_posix() for f in sorted((root/folder).rglob(pattern)))
     files.extend(r["path"] for r in selected)

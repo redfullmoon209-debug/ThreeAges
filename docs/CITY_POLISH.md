@@ -1,0 +1,2 @@
+# City polish
+Preserve imported geometry and layout. Use actual CorpseWar wide square/round stones for path borders aligned to terrain, using MultiMesh without extra collision. Warmer daylight, atmospheric fog and ground variation. Redirect-aware Chromium test requires stone placement before passing. Real-device FPS and visual approval are pending. Original Unreal terrain paint is unavailable in the archive.

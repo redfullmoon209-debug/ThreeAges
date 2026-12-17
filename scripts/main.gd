@@ -21,13 +21,25 @@ func _ready() -> void:
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#5d90bd")
+	sky_mat.sky_horizon_color = Color("#ccdbe2")
+	sky_mat.ground_horizon_color = Color("#adbcb2")
+	sky_mat.ground_bottom_color = Color("#516657")
+	sky.sky_material = sky_mat
 	settings.sky = sky
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	settings.ambient_light_color = Color("#d5e1ed")
+	settings.ambient_light_energy = 0.65
+	settings.fog_enabled = true
+	settings.fog_light_color = Color("#c0d0db")
+	settings.fog_density = 0.003
 	env.environment = settings
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
+	sun.light_color = Color("#fff0d3")
+	sun.light_energy = 1.05
 	sun.shadow_enabled = not OS.has_feature("web")
 	sun.directional_shadow_max_distance = 55.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -79,7 +91,7 @@ func _physics_process(delta: float) -> void:
 				player.respawn(spawn)
 				player.enabled = true
 				spawn_pending = false
-				_web_status("playable")
+
 			else:
 				status.text = "No clear terrain spawn found. Retrying."
 				spawn_wait = 0.0
@@ -88,7 +100,10 @@ func _physics_process(delta: float) -> void:
 		stone_done = true
 		var decor := StoneDecor.new()
 		add_child(decor)
-		decor.decorate()
+		var placed: int = decor.decorate()
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.threeAgesStoneCount = " + str(placed))
+		_web_status("playable")
 	if actual_map:
 		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
 		if spawn_pending:

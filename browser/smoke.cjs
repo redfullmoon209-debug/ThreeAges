@@ -8,15 +8,18 @@ const {chromium}=require('playwright');
  page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));
  try {
    await page.goto(process.env.THREEAGES_TEST_URL || 'http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
+   await page.waitForURL(url => /\/v[0-9a-f]{12}\/$/.test(url.pathname), {timeout:60000,waitUntil:'domcontentloaded'});
    const deadline=Date.now()+300000;
-   while(Date.now()<deadline){if(fatal) throw new Error(fatal); if(await page.evaluate(()=>window.threeAgesState==='playable')) break; if(await page.evaluate(()=>['map_failed','map_missing'].includes(window.threeAgesState))) throw new Error('Map startup failed'); await new Promise(r=>setTimeout(r,1000));}
+   while(Date.now()<deadline){if(fatal) throw new Error(fatal); const state=await page.evaluate(()=>window.threeAgesState).catch(()=>null); if(state==='playable') break; if(['map_failed','map_missing'].includes(state)) throw new Error('Map startup failed'); await new Promise(r=>setTimeout(r,1000));}
    if(!(await page.evaluate(()=>window.threeAgesState==='playable'))) throw new Error('Playable state not reached');
    await page.waitForTimeout(3000);
    if(fatal) throw new Error(fatal);
    if(!(await page.evaluate(()=>window.threeAgesState==='playable' && getComputedStyle(document.getElementById('threeages-boot')).display==='none'))) throw new Error('Game overlay remains visible');
    if(process.env.THREEAGES_EXPECT_VERSION && !page.url().includes('/v'+process.env.THREEAGES_EXPECT_VERSION.slice(0,12)+'/')) throw new Error('Unexpected published version: '+page.url());
+   const stones=await page.evaluate(()=>window.threeAgesStoneCount||0);
+   if(stones<1) throw new Error('No CorpseWar path stones placed');
    await page.screenshot({path:'browser-smoke.png'});
-   console.log('BROWSER_PLAYABLE',page.url());
+   console.log('BROWSER_PLAYABLE',page.url(),'CORPSEWAR_STONES',stones);
  } catch(e){
    console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));
    await page.screenshot({path:'browser-smoke.png'}).catch(()=>{});

@@ -3,6 +3,9 @@ extends Node3D
 const Player = preload("res://scripts/player.gd")
 const Streamer = preload("res://scripts/streamer.gd")
 const MobileControls = preload("res://scripts/mobile_controls.gd")
+const StoneDecor = preload("res://scripts/stone_decor.gd")
+var stone_decor: Node3D
+var stone_done := false
 var player: Player
 var streamer: Streamer
 var status: Label
@@ -81,7 +84,12 @@ func _physics_process(delta: float) -> void:
 				status.text = "No clear terrain spawn found. Retrying."
 				spawn_wait = 0.0
 				return
-if actual_map:
+	if actual_map and player.enabled and not stone_done and streamer.pending_count() == 0 and streamer.active_count() > 0:
+		stone_done = true
+		var decor := StoneDecor.new()
+		add_child(decor)
+		decor.decorate()
+	if actual_map:
 		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
 		if spawn_pending:
 			status.text += " | loading spawn"

@@ -79,7 +79,7 @@ elif mode=="post":
         packs.append({"file":filename,"scenes":[r["path"] for r in group]})
     index.write_text(json.dumps(selected))
     (root/".godot/mobile_packs.json").write_text(json.dumps(packs))
-    files=["res://scenes/main.tscn"]
+    files=["res://scenes/main.tscn","res://Assets/MainCity/SharedStone/RockPath_Square_Small_1.gltf","res://Assets/MainCity/SharedStone/RockPath_Square_Small_2.gltf","res://Assets/MainCity/SharedStone/PathRocks_Diffuse.png"]
     for folder,pattern in (("scripts","*.gd"),("shaders","*.gdshader")):
         files.extend("res://"+f.relative_to(root).as_posix() for f in sorted((root/folder).rglob(pattern)))
     config.write_text(preset("Web Preview",files,"Assets/MainCity/Chunks/index.json"))

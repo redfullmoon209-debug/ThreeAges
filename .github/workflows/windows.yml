@@ -25,6 +25,7 @@ jobs:
         run: |
           python3 -m pip install pillow
           python3 tools/repair_materials.py
+          python3 tools/import_corpse_stones.py
       - name: Download Godot and matching export templates
         run: |
           set -euo pipefail

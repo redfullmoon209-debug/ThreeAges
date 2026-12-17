@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 -m pip install pillow
           python3 tools/repair_materials.py
+          python3 tools/import_corpse_stones.py
           python3 browser/prepare_web.py pre
       - name: Download Godot and matching export templates
         run: |

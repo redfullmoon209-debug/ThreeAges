@@ -1,0 +1,2 @@
+# City visual pass
+Rebuild tree/vegetation materials to plain PBR and alpha cutout, removing suspect emissive and vertex tint. Use real CorpseWar RockPath_Square_Small_1/2 assets and PathRocks_Diffuse, pinned and checksum-verified before import. Add collision-free MultiMesh stone accents around original paved plaza and path edges, using terrain raycasts and avoiding obstacles. Existing layout and water shader retained. Fixed Mobile-first main.gd indentation error. Visual and mobile browser acceptance still required.

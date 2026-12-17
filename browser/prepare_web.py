@@ -1,7 +1,7 @@
 """Mobile-first Web export: versioned self-contained city preview."""
 import json, math, sys
 from pathlib import Path
-from PIL import Image
+from texture_quality import prepare_textures
 root=Path(__file__).resolve().parents[1]
 assets=root/"Assets/MainCity"
 out=root/"build/web"
@@ -42,18 +42,7 @@ if mode=="pre":
     if "textures/vram_compression/import_etc2_astc" not in s:
         s+='\ntextures/vram_compression/import_etc2_astc=true\n'
     p.write_text(s)
-    count=0
-    for image in (assets/"Textures").rglob("*"):
-        if image.suffix.lower() not in (".png",".jpg",".jpeg",".webp"):
-            continue
-        with Image.open(image) as im:
-            if max(im.size)<=256:
-                continue
-            result=im.copy()
-        result.thumbnail((256,256),Image.Resampling.LANCZOS)
-        result.save(image)
-        count+=1
-    print("MOBILE resized textures:",count)
+    prepare_textures(assets)
 elif mode=="post":
     index=assets/"Chunks/index.json"
     records=json.loads(index.read_text())

@@ -80,5 +80,5 @@ jobs:
         if: always()
         with:
           name: ThreeAges_Live_Browser_Check
-          path: checks/browser-smoke.png
+          path: checks/browser-smoke*.png
           if-no-files-found: ignore

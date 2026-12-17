@@ -31,6 +31,13 @@ const {chromium}=require('playwright');
    },'data:image/png;base64,'+shot.toString('base64'));
    console.log('CITY_VISUAL_CHECK exact_magenta_pixels',pink,'spawn_radius',spawnRadius);
    if(pink>20) throw new Error('Visible magenta material in startup view: '+pink+' pixels');
+   // Capture a second view after walking sideways; keep original spawn acceptance.
+   await page.keyboard.down('KeyD');
+   await page.waitForTimeout(1400);
+   await page.keyboard.up('KeyD');
+   await page.waitForTimeout(700);
+   await page.screenshot({path:'browser-smoke-side.png'});
+   if(fatal) throw new Error(fatal);
    console.log('BROWSER_PLAYABLE',page.url(),'CORPSEWAR_STONES',stones);
  } catch(e){
    console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));

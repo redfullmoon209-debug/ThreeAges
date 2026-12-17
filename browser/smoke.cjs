@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:960,height:540}});
  let fatal=null;
- page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500)); if(/SCRIPT ERROR|Failed to load script|Missing scene in pack|Map pack download\/mount failed/.test(m.text())) fatal=m.text();});
+ page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500)); if(/SCRIPT ERROR|SHADER ERROR|Failed to load script|Missing scene in pack|Map pack download\/mount failed/.test(m.text())) fatal=m.text();});
  page.on('pageerror',e=>console.log('PAGE_ERROR',String(e)));
  page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));
  try {

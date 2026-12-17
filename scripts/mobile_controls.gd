@@ -1,5 +1,6 @@
 extends Control
-var player: CharacterBody3D
+const Player = preload("res://scripts/player.gd")
+var player: Player
 var stick_id := -1
 var camera_id := -1
 var pinch_id := -1

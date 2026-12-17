@@ -19,26 +19,26 @@ func _ready() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#5088bc")
-	sky_mat.sky_horizon_color = Color("#c9dce6")
-	sky_mat.ground_horizon_color = Color("#a8baa6")
-	sky_mat.ground_bottom_color = Color("#617b59")
+	sky_mat.sky_top_color = Color("#3ca9dd")
+	sky_mat.sky_horizon_color = Color("#c7e8f0")
+	sky_mat.ground_horizon_color = Color("#bdd09f")
+	sky_mat.ground_bottom_color = Color("#83a85b")
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#d8e6f1")
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color("#f0efdc")
+	env.ambient_light_energy = 0.80
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.fog_light_color = Color("#c7d9df")
-	env.fog_density = 0.002
+	env.fog_density = 0.0011
 	env_node.environment = env
 	add_child(env_node)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48,-36,0)
-	sun.light_color = Color("#fff1d8")
-	sun.light_energy = 1.15
+	sun.light_color = Color("#fff1d1")
+	sun.light_energy = 1.05
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 30.0
@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 	tick += delta
 	if tick >= 0.20:
 		tick = 0
-		status.text = "THREEAGES | MAIN CITY | FPS %d\nWASD / touch | JUMP | R / RESET | drag / orbit" % Engine.get_frames_per_second()
+		status.text = "THREEAGES | VILLAGE 01 | FPS %d\nWASD / touch | JUMP | R / RESET | drag / orbit" % Engine.get_frames_per_second()
 		_web("window.threeAgesPosition="+JSON.stringify([player.position.x,player.position.y,player.position.z])+";window.threeAgesGrounded="+JSON.stringify(player.is_on_floor())+";window.threeAgesAvatar="+JSON.stringify(player.avatar_gender)+";window.threeAgesMotionTracks="+str(player.corpse_avatar.matched_tracks if is_instance_valid(player.corpse_avatar) else 0)+";")
 
 func _web(code: String) -> void:
@@ -121,7 +121,7 @@ func _make_menu(ui: CanvasLayer) -> void:
 	title.add_theme_color_override("font_color",Color("#e5c993"))
 	stack.add_child(title)
 	var sub := Label.new()
-	sub.text = "MAIN CITY / MOBILE PREVIEW"
+	sub.text = "VILLAGE / MOBILE PREVIEW"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(sub)
 	var choices := HBoxContainer.new()

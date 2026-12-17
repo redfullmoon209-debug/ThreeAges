@@ -69,6 +69,8 @@ def inspect(model,role):
         factor=pbr.get("baseColorFactor",[1,1,1,1])
         if factor[0]>0.65 and factor[2]>0.65 and factor[1]<0.25:
             raise ValueError("magenta base color")
+        if role.startswith("house") and any(k in mat.get("name","").lower() for k in ("roof","tile","shingle")):
+            factor=[min(1.0,factor[0]*1.13),factor[1]*0.80,factor[2]*0.70,factor[3]]
         clean={"name":mat.get("name","Stone"),"doubleSided":mat.get("doubleSided",False),"pbrMetallicRoughness":{"baseColorFactor":factor,"metallicFactor":0.0,"roughnessFactor":0.86}}
         if "baseColorTexture" in pbr:
             idx,path=texture(doc,model,pbr["baseColorTexture"])

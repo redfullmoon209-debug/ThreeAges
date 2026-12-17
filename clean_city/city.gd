@@ -3,6 +3,9 @@ extends Node3D
 const Ground = preload("res://clean_city/ground.gdshader")
 const Water = preload("res://clean_city/water.gdshader")
 const SPAWN := Vector3(0,0.12,14)
+const FOUNTAIN_CENTER := Vector3(0,0,0)
+const RiverShader = preload("res://clean_city/river.gdshader")
+const SkyCloud = preload("res://clean_city/cloud.gdshader")
 var mats: Dictionary = {}
 var meshes: Dictionary = {}
 var batches: Dictionary = {}
@@ -29,16 +32,16 @@ func _mat(key: String, color: String, rough: float = 0.85) -> void:
 	mats[key] = m
 
 func _materials() -> void:
-	_mat("stone","b7b1a1")
-	_mat("stone_dark","777b76")
+	_mat("stone","bdb8a5")
+	_mat("stone_dark","929281")
 	_mat("stone_light","d6ccba")
 	_mat("plaster","e3d7bd")
-	_mat("wood","694237")
+	_mat("wood","855a39")
 	_mat("wood_dark","392c29")
-	_mat("roof","345353")
-	_mat("roof_ridge","587775")
+	_mat("roof","a65a43")
+	_mat("roof_ridge","ce875b")
 	_mat("gold","c4a36a",0.55)
-	_mat("leaf","537a43")
+	_mat("leaf","77a946")
 	_mat("leaf_light","76954c")
 	_mat("leaf_dark","345e40")
 	_mat("bark","74533c")
@@ -47,8 +50,8 @@ func _materials() -> void:
 	_mat("flower_white","e8d8b8")
 	_mat("lantern","bb6443")
 	_mat("window","344649")
-	_mat("hill","638064")
-	_mat("hill_far","829d91")
+	_mat("hill","8ab65b")
+	_mat("hill_far","92b9a0")
 	var ground := ShaderMaterial.new()
 	ground.shader = Ground
 	mats["ground"] = ground
@@ -77,6 +80,11 @@ func _materials() -> void:
 	meshes["sphere"] = sphere
 	meshes["roof"] = _roof_mesh()
 	meshes["ring"] = _ring_mesh()
+	_mat("fence","9c704b")
+	_mat("fence_cap","c6a477")
+	_mat("petal","f7d87c")
+	_mat("petal_pink","eaa4b2")
+	_mat("flower_center","c18a35")
 
 func _roof_mesh() -> ArrayMesh:
 	# Sloping four-sided roof with a raised ridge, upturned corners and overhanging eaves.
@@ -139,59 +147,279 @@ func _collision(p: Vector3, size: Vector3, angle: float = 0.0) -> void:
 	add_child(body)
 
 func _geometry() -> void:
-	# 160m city district, expandable beyond this first playable section.
-	_box(Vector3(0,-0.15,0),Vector3(160,0.30,160),"ground")
-	_collision(Vector3(0,-0.15,0),Vector3(160,0.30,160))
-	for side in [-1.0,1.0]:
-		_collision(Vector3(side*79.5,2,0),Vector3(1,4,160))
-		_collision(Vector3(0,2,side*79.5),Vector3(160,4,1))
-	# Radial avenue borders and a square stone plaza.
-	for i in range(4):
-		var angle := float(i)*PI*0.5
-		var f := Vector3(sin(angle),0,cos(angle))
-		var s := Vector3(cos(angle),0,-sin(angle))
-		for side in [-1.0,1.0]:
-			_box(f*37.5+s*4.5+Vector3.UP*0.06,Vector3(0.45,0.12,43),"stone_light",angle)
-			_box(s*17.4+f*13.7+Vector3.UP*0.04,Vector3(0.32,0.08,7),"stone_dark",angle)
-		_gate(f*59,angle)
-		for j in [-1.0,1.0]:
-			_wall(f*59+s*j*34,angle)
-	# Separate residential and service buildings from the central avenue.
-	for sx in [-1.0,1.0]:
-		for sz in [-1.0,1.0]:
-			var p := Vector3(sx*(23.0+rng.randf_range(-2,2)),0,sz*(23.0+rng.randf_range(-2,2)))
-			_building(p,(PI*0.5 if sx<0 else -PI*0.5)+rng.randf_range(-0.13,0.13),1.0,false)
-			_art("crate",p+Vector3(-sx*6.6,0,sz*2),1.8,0.3)
-			_art("brazier",p+Vector3(-sx*6.9,0,-sz*2),0.95,0)
-			_building(Vector3(sx*37,0,sz*35),0.0 if sz<0 else PI,1.12,true)
-			_garden(Vector3(sx*11,0,sz*21))
-			_garden(Vector3(sx*26,0,sz*9))
-	# Main hall beyond the north gate avenue, aligned with the city axis.
-	_box(Vector3(0,0.35,-40),Vector3(18,0.70,15),"stone_light")
-	_collision(Vector3(0,0.35,-40),Vector3(18,0.70,15))
-	_ramp(Vector3(0,0.25,-30.25),Vector3(6,0.18,4.6),atan2(0.70,4.5))
-	_building(Vector3(0,0.70,-40),0,1.30,true)
-	_art("shrine",Vector3(0,0.70,-45),7.0,0)
-	for sx in [-1.0,1.0]:
-		_art("well",Vector3(sx*11.5,0,-9),2.2,0)
-		_art("tower",Vector3(sx*48,0,-50),9.0,0)
-		_art("tower",Vector3(sx*48,0,50),9.0,PI)
-	for j in range(12):
-		var a := TAU*float(j)/12.0
-		_art("cliff",Vector3(cos(a)*73,-0.3,sin(a)*73),rng.randf_range(12,21),a)
-	for i in range(8):
-		var a := TAU*float(i)/8.0+PI/8.0
-		var p := Vector3(cos(a)*20.5,0,sin(a)*20.5)
-		_lantern(p)
-	# Mountain silhouettes beyond the playable grounds.
+	# Reference composition: an open rural settlement, a winding road,
+	# a stream on the right, hillside ruins and layered green mountains.
+	_terrain()
+	_river()
+	_bridge(24.0,7.0)
+	_bridge(28.0,-28.0)
+	# Houses are individually placed, not mirrored in a rigid grid.
+	for row in [
+		[-12.5, 12.0, 0.20, 0.84, false],
+		[-19.0, -3.5, -0.17, 1.02, true],
+		[-9.5, -22.0, 0.32, 0.75, false],
+		[-34.0, -14.5, 0.48, 1.12, true],
+		[12.5, -15.0, -0.21, 0.80, false],
+		[41.0, 6.5, -0.43, 1.05, true],
+		[44.0, -20.0, 0.37, 0.93, false],
+		[-31.0, 29.0, -0.43, 0.88, false],
+		[8.5, -40.0, 0.12, 0.96, true],
+		[-20.0, -48.0, -0.14, 0.91, false]
+	]:
+		var x := float(row[0])
+		var z := float(row[1])
+		var p := Vector3(x,_land_y(x,z),z)
+		_building(p,float(row[2]),float(row[3]),bool(row[4]))
+		_art("crate",p+Vector3(3.6,0,4.1),1.2,0.16)
+	# A low ruined stone arch and a fragment of an old defensive wall.
+	_ruins(Vector3(-34,_land_y(-34,-37),-37))
+	# Wooden fences frame meadows instead of enclosing the whole city.
+	_fence_line(Vector2(-8,9),Vector2(-8,20))
+	_fence_line(Vector2(-8,20),Vector2(-25,25))
+	_fence_line(Vector2(11,16),Vector2(17,18))
+	_fence_line(Vector2(35,12),Vector2(39,18))
+	_fence_line(Vector2(-13,-9),Vector2(-25,-8))
+	_fence_line(Vector2(-36,-26),Vector2(-46,-20))
+	# Warm paper lanterns and strings across the village lanes.
+	_lantern_string(Vector3(-11,4.6,-9),Vector3(10,4.8,-9))
+	_lantern_string(Vector3(-13,4.8,23),Vector3(12,4.8,23))
+	for q in [Vector2(-7,7),Vector2(7,-12),Vector2(13,6),Vector2(35,8),Vector2(-9,-20)]:
+		_village_lantern(Vector3(q.x,_land_y(q.x,q.y),q.y))
+	# Deliberately leave the path and fountain approaches clear.
+	for i in range(62):
+		var x := rng.randf_range(-66,66)
+		var z := rng.randf_range(-66,65)
+		if absf(x)<8.5 or absf(x-_river_x(z))<6.0:
+			continue
+		if absf(x)<46 and absf(z)<48 and i%3!=0:
+			continue
+		var y := _land_y(x,z)
+		_tree(Vector3(x,y,z),rng.randf_range(0.82,1.7))
+	for i in range(110):
+		var x := rng.randf_range(-50,54)
+		var z := rng.randf_range(-54,48)
+		if absf(x)<6.8 or absf(x-_river_x(z))<3.9:
+			continue
+		var y := _land_y(x,z)
+		var role := "flower" if i%3!=0 else "bush"
+		_art(role,Vector3(x,y,z),rng.randf_range(0.5,1.25),rng.randf_range(0,TAU))
+	for i in range(32):
+		var z := rng.randf_range(-68,68)
+		var x := _river_x(z)+(1.0 if i%2==0 else -1.0)*rng.randf_range(3.6,5.0)
+		var p := Vector3(x,_land_y(x,z),z)
+		_art("rock",p,rng.randf_range(0.5,1.8),rng.randf_range(0,TAU))
+	# Foreground flower beds for the reference's warm, cheerful look.
 	for i in range(28):
-		var a := TAU*float(i)/28.0
-		var radius := rng.randf_range(88,125)
-		_place("sphere","hill_far",Vector3(cos(a)*radius,-5,sin(a)*radius),Vector3(rng.randf_range(35,63),rng.randf_range(20,46),rng.randf_range(30,52)))
-	for i in range(20):
-		var a := TAU*float(i)/20.0+0.12
-		_place("sphere","hill",Vector3(cos(a)*84,-5,sin(a)*84),Vector3(25,rng.randf_range(14,24),25))
+		var x := (-1.0 if i%2==0 else 1.0)*rng.randf_range(6.3,10.3)
+		var z := rng.randf_range(7,25)
+		_art("flower",Vector3(x,_land_y(x,z),z),rng.randf_range(0.5,1.05),rng.randf_range(0,TAU))
+	for i in range(16):
+		var a := TAU*float(i)/16.0
+		var radius := rng.randf_range(91,120)
+		_mountain(Vector3(cos(a)*radius,-2,sin(a)*radius),rng.randf_range(28,44),rng.randf_range(16,32),i)
+	# Keep the tested fountain centered and walkable, but no paved city plaza.
 	_fountain()
+	_clouds()
+	print("REFERENCE_VILLAGE_READY buildings=",building_count," bridges=2 river=1")
+
+func _river_x(z: float) -> float:
+	return 26.0+4.0*sin(z*0.045)+2.0*sin(z*0.11)
+
+func _land_y(x: float,z: float) -> float:
+	# Continuous terrain with a central flat gameplay strip and a carved riverbed.
+	var y := 0.55*sin(x*0.075)*sin(z*0.08)+0.35*cos(x*0.12+z*0.047)
+	var flatten := smoothstep(6.0,16.0,absf(x))
+	y *= flatten
+	y += 4.1*exp(-pow((x+34.0)/19.0,2)-pow((z+37.0)/21.0,2))
+	y += 2.7*exp(-pow((x-47.0)/20.0,2)-pow((z+39.0)/25.0,2))
+	var distance := absf(x-_river_x(z))
+	y = lerpf(-0.85,y,smoothstep(2.6,6.0,distance))
+	return y
+
+func _terrain() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 96
+	var step := 160.0/float(n)
+	for iz in range(n):
+		for ix in range(n):
+			var x := -80.0+float(ix)*step
+			var z := -80.0+float(iz)*step
+			var a := Vector3(x,_land_y(x,z),z)
+			var b := Vector3(x+step,_land_y(x+step,z),z)
+			var c := Vector3(x+step,_land_y(x+step,z+step),z+step)
+			var d := Vector3(x,_land_y(x,z+step),z+step)
+			for p in [a,b,c,a,c,d]:
+				st.add_vertex(p)
+	st.generate_normals()
+	st.index()
+	var mesh := st.commit()
+	var obj := MeshInstance3D.new()
+	obj.mesh = mesh
+	obj.material_override = mats["ground"]
+	add_child(obj)
+	var body := StaticBody3D.new()
+	add_child(body)
+	var col := CollisionShape3D.new()
+	col.shape = mesh.create_trimesh_shape()
+	body.add_child(col)
+	for side in [-1.0,1.0]:
+		_collision(Vector3(side*79.5,2,0),Vector3(1,12,160))
+		_collision(Vector3(0,2,side*79.5),Vector3(160,12,1))
+
+func _river() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(100):
+		var z := -80.0+float(i)*1.6
+		var z2 := z+1.6
+		var x := _river_x(z)
+		var x2 := _river_x(z2)
+		var a := Vector3(x-3.0,-0.27,z)
+		var b := Vector3(x+3.0,-0.27,z)
+		var c := Vector3(x2+3.0,-0.27,z2)
+		var d := Vector3(x2-3.0,-0.27,z2)
+		for p in [a,b,c,a,c,d]:
+			st.add_vertex(p)
+	st.generate_normals()
+	var obj := MeshInstance3D.new()
+	obj.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = RiverShader
+	obj.material_override = mat
+	obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(obj)
+
+func _bridge(_x: float,z: float) -> void:
+	var x := _river_x(z)
+	# Curved wooden footbridge with matching walkable plank collider.
+	for i in range(24):
+		var t := -1.0+float(i)*2.0/23.0
+		var px := x+t*5.3
+		var y := 0.22+1.05*(1.0-t*t)
+		_box(Vector3(px,y,z),Vector3(0.48,0.15,3.2),"wood")
+		_collision(Vector3(px,y,z),Vector3(0.48,0.15,3.2))
+		for side in [-1.0,1.0]:
+			_box(Vector3(px,y+0.74,z+side*1.53),Vector3(0.51,0.12,0.13),"fence")
+			_collision(Vector3(px,y+0.68,z+side*1.53),Vector3(0.51,1.0,0.13))
+			if i%4==0 or i==23:
+				_box(Vector3(px,y+0.47,z+side*1.53),Vector3(0.17,0.95,0.17),"fence")
+	# Low end ramps make the bridge accessible without jumping.
+	for side in [-1.0,1.0]:
+		var end_x := x+side*5.75
+		var yy := _land_y(end_x,z)
+		_box(Vector3(end_x,yy+0.11,z),Vector3(0.6,0.22,3.2),"wood")
+		_collision(Vector3(end_x,yy+0.11,z),Vector3(0.6,0.22,3.2))
+
+func _fence_line(a: Vector2,b: Vector2) -> void:
+	var d := b-a
+	var count := maxi(1,ceili(d.length()/1.8))
+	var angle := atan2(-d.y,d.x)
+	for i in range(count+1):
+		var p := a.lerp(b,float(i)/float(count))
+		var y := _land_y(p.x,p.y)
+		_box(Vector3(p.x,y+0.55,p.y),Vector3(0.17,1.1,0.17),"fence")
+		_box(Vector3(p.x,y+1.11,p.y),Vector3(0.22,0.12,0.22),"fence_cap")
+		if i<count:
+			var q := a.lerp(b,(float(i)+0.5)/float(count))
+			var yy := _land_y(q.x,q.y)
+			for rail in [0.32,0.76]:
+				_box(Vector3(q.x,yy+float(rail),q.y),Vector3(d.length()/float(count)+0.04,0.12,0.12),"fence",angle)
+			_collision(Vector3(q.x,yy+0.50,q.y),Vector3(d.length()/float(count)+0.04,1.0,0.13),angle)
+
+func _ruins(p: Vector3) -> void:
+	# Use real wall/tower meshes where available; the arch is composed of individual stone voussoirs.
+	for side in [-1.0,1.0]:
+		for j in range(5):
+			var v := p+Vector3(side*2.3,0.45+float(j)*0.85,0)
+			_box(v,Vector3(1.15,0.82,1.1),"stone",rng.randf_range(-0.06,0.06))
+			_collision(v,Vector3(1.15,0.82,1.1))
+	for i in range(13):
+		var a := PI*float(i)/12.0
+		var v := p+Vector3(cos(a)*2.3,4.05+sin(a)*2.3,0)
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.70,0.82,1.1)
+		mesh.mesh = box
+		mesh.material_override = mats["stone_light"]
+		mesh.position = v
+		mesh.rotation.z = a-PI*0.5
+		add_child(mesh)
+		_collision(v,Vector3(0.7,0.8,1.1))
+	_art("wall",p+Vector3(7,0,0),8.0,0)
+	_art("wall",p+Vector3(-6,0,-2),5.0,0.3)
+	_art("rock",p+Vector3(3,0,2),1.7,0.8)
+
+func _village_lantern(p: Vector3) -> void:
+	_box(p+Vector3.UP*1.9,Vector3(0.16,3.8,0.16),"wood_dark")
+	_box(p+Vector3(0.42,3.70,0),Vector3(0.95,0.13,0.13),"wood")
+	_paper_lantern(p+Vector3(0.76,3.19,0),0.48)
+
+func _paper_lantern(p: Vector3,k: float) -> void:
+	_place("cylinder","lantern",p,Vector3(k,k*1.35,k))
+	_place("cylinder","gold",p+Vector3.UP*k*0.68,Vector3(k*0.90,k*0.12,k*0.90))
+	_place("cylinder","gold",p-Vector3.UP*k*0.68,Vector3(k*0.90,k*0.12,k*0.90))
+
+func _lantern_string(a: Vector3,b: Vector3) -> void:
+	for i in range(12):
+		var t := float(i)/12.0
+		var t2 := float(i+1)/12.0
+		var p := a.lerp(b,t)-Vector3.UP*(sin(PI*t)*1.1)
+		var q := a.lerp(b,t2)-Vector3.UP*(sin(PI*t2)*1.1)
+		var diff := q-p
+		var obj := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.018
+		mesh.bottom_radius = 0.018
+		mesh.height = diff.length()
+		mesh.radial_segments = 5
+		obj.mesh = mesh
+		obj.material_override = mats["wood_dark"]
+		obj.position = (p+q)*0.5
+		obj.quaternion = Quaternion(Vector3.UP,diff.normalized())
+		add_child(obj)
+		if i%2==1:
+			_paper_lantern(p-Vector3.UP*0.42,0.40)
+
+func _mountain(p: Vector3,radius: float,height: float,seed: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var local := RandomNumberGenerator.new()
+	local.seed = 8001+seed
+	var peak := p+Vector3(local.randf_range(-6,6),height,local.randf_range(-6,6))
+	var ring: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	for i in range(12):
+		var a := TAU*float(i)/12.0
+		var r := radius*local.randf_range(0.72,1.18)
+		ring.append(p+Vector3(cos(a)*r,0,sin(a)*r))
+		mid.append(p+Vector3(cos(a)*r*0.47,height*local.randf_range(0.45,0.70),sin(a)*r*0.47))
+	for i in range(12):
+		var j := (i+1)%12
+		for v in [ring[i],ring[j],mid[i],ring[j],mid[j],mid[i],mid[i],mid[j],peak]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = mats["hill_far" if seed%2==0 else "hill"]
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+func _clouds() -> void:
+	# Camera-facing cloud cards are generated from a soft procedural shader.
+	for i in range(12):
+		var a := TAU*float(i)/12.0
+		var node := MeshInstance3D.new()
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2(28.0+rng.randf_range(0,18),10.0+rng.randf_range(0,5))
+		node.mesh = mesh
+		var material := ShaderMaterial.new()
+		material.shader = SkyCloud
+		material.set_shader_parameter("seed",float(i)*0.731)
+		node.material_override = material
+		node.position = Vector3(cos(a)*110,29.0+rng.randf_range(0,16),sin(a)*110)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
 
 func _building(p: Vector3, angle: float, k: float, tall: bool) -> void:
 	var role := "house_b" if tall else "house_a"
@@ -200,6 +428,7 @@ func _building(p: Vector3, angle: float, k: float, tall: bool) -> void:
 		push_error("Curated building missing: "+role)
 		return
 	building_count += 1
+	_box(p-Vector3.UP*0.22,Vector3(bounds.size.x*0.83,0.46,bounds.size.z*0.83),"stone",angle)
 	_collision(p+Vector3.UP*minf(bounds.size.y*0.35,2.0),Vector3(bounds.size.x*0.76,minf(bounds.size.y*0.7,4.0),bounds.size.z*0.76),angle)
 
 func _wall(p: Vector3, angle: float) -> void:

@@ -41,7 +41,7 @@ const {chromium}=require('playwright');
    if(fatal) throw new Error(fatal);
    // Reset, walk into the rim, jump in, settle, then jump out.
    const pos=()=>page.evaluate(()=>window.threeAgesPosition);
-   await page.keyboard.press('KeyR');
+   await page.keyboard.press('KeyR',{delay:120});
    await page.waitForFunction(()=>Math.abs(window.threeAgesPosition[0])<0.15 && window.threeAgesPosition[2]>13.5,{},{timeout:15000});
    await page.keyboard.down('KeyW');
    try {
@@ -50,7 +50,7 @@ const {chromium}=require('playwright');
      const rim=await pos();
      if(rim[2]<4.45 || rim[2]>4.95) throw new Error('Fountain rim collision failed: '+JSON.stringify(rim));
      await page.keyboard.down('ShiftLeft');
-     await page.keyboard.press('Space');
+     await page.keyboard.press('Space',{delay:120});
      await page.waitForFunction(()=>window.threeAgesPosition[2]<3.25,{},{timeout:15000});
    } finally {
      await page.keyboard.up('KeyW');
@@ -65,7 +65,7 @@ const {chromium}=require('playwright');
    await page.keyboard.down('KeyS');
    await page.keyboard.down('ShiftLeft');
    try {
-     await page.keyboard.press('Space');
+     await page.keyboard.press('Space',{delay:120});
      await page.waitForFunction(()=>window.threeAgesPosition[2]>4.9,{},{timeout:15000});
    } finally {
      await page.keyboard.up('KeyS');

@@ -40,6 +40,27 @@ const {chromium}=require('playwright');
    },'data:image/png;base64,'+shot.toString('base64'));
    console.log('CITY_VISUAL_CHECK exact_magenta_pixels',pink,'buildings',info.buildings);
    if(pink>20) throw new Error('Visible magenta material in startup view: '+pink+' pixels');
+   // Check the lower central world view, excluding the sky, HUD and touch controls.
+   // This is a brightness regression guard, not a substitute for artistic review.
+   const tone=await page.evaluate(async(data)=>{
+     const im=new Image();im.src=data;await im.decode();
+     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+     const ctx=c.getContext('2d');ctx.drawImage(im,0,0);
+     const x=Math.floor(c.width*0.20),y=Math.floor(c.height*0.62);
+     const w=Math.floor(c.width*0.60),h=Math.floor(c.height*0.29);
+     const pix=ctx.getImageData(x,y,w,h).data;
+     let n=0,over=0,sum=0,dark=0;
+     for(let i=0;i<pix.length;i+=4){
+       const r=pix[i],g=pix[i+1],b=pix[i+2];
+       const l=0.2126*r+0.7152*g+0.0722*b;
+       sum+=l;n++;
+       if(r>225&&g>225)over++;
+       if(l<35)dark++;
+     }
+     return {mean:sum/n,overbright:over/n,dark:dark/n};
+   },'data:image/png;base64,'+shot.toString('base64'));
+   console.log('VILLAGE_TONE_CHECK',JSON.stringify(tone));
+   if(tone.overbright>0.18||tone.mean>200||tone.mean<55||tone.dark>0.55) throw new Error('Village exposure outside visual guard: '+JSON.stringify(tone));
    await page.locator('canvas').first().focus();
    // Verify actual player movement, not merely that the engine started.
    await page.keyboard.down('KeyD');

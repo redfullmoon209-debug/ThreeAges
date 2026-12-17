@@ -12,6 +12,6 @@ void fragment(){
  a=max(a,puff(p,vec2(0.43,0.46+0.08*sin(seed)),vec2(0.22,0.34)));
  a=max(a,puff(p,vec2(0.60,0.52),vec2(0.24,0.29)));
  a=max(a,puff(p,vec2(0.77,0.66),vec2(0.20,0.20)));
- ALBEDO=mix(vec3(0.80,0.90,0.93),vec3(1.0,0.99,0.94),1.0-UV.y);
+ ALBEDO=mix(vec3(0.61,0.73,0.82),vec3(0.88,0.91,0.94),1.0-UV.y);
  ALPHA=a*0.93;
 }

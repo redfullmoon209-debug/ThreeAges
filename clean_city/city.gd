@@ -32,10 +32,10 @@ func _mat(key: String, color: String, rough: float = 0.85) -> void:
 	mats[key] = m
 
 func _materials() -> void:
-	_mat("stone","bdb8a5")
+	_mat("stone","a69f8c")
 	_mat("stone_dark","929281")
-	_mat("stone_light","d6ccba")
-	_mat("plaster","e3d7bd")
+	_mat("stone_light","b7ad99")
+	_mat("plaster","c5b69c")
 	_mat("wood","855a39")
 	_mat("wood_dark","392c29")
 	_mat("roof","a65a43")
@@ -50,8 +50,8 @@ func _materials() -> void:
 	_mat("flower_white","e8d8b8")
 	_mat("lantern","bb6443")
 	_mat("window","344649")
-	_mat("hill","8ab65b")
-	_mat("hill_far","92b9a0")
+	_mat("hill","658e53")
+	_mat("hill_far","789f91")
 	var ground := ShaderMaterial.new()
 	ground.shader = Ground
 	mats["ground"] = ground
@@ -59,9 +59,9 @@ func _materials() -> void:
 	water.shader = Water
 	mats["water"] = water
 	var drop := StandardMaterial3D.new()
-	drop.albedo_color = Color(0.73,0.88,0.91,0.58)
+	drop.albedo_color = Color(0.48,0.69,0.77,0.53)
 	drop.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	drop.roughness = 0.16
+	drop.roughness = 0.45
 	drop.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mats["drop"] = drop
 	meshes["box"] = BoxMesh.new()

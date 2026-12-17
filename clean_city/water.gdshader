@@ -10,10 +10,10 @@ void fragment(){
  float ripple=sin(r*25.0-TIME*5.2);
  float glint=pow(max(0.0,(a+b)*0.5),12.0);
  float f=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),4.0);
- ALBEDO=mix(vec3(0.12,0.29,0.29),vec3(0.40,0.57,0.59),0.30+f*0.45+glint*0.18);
- ALBEDO+=vec3(0.12)*smoothstep(0.90,1.0,ripple);
+ ALBEDO=mix(vec3(0.045,0.23,0.33),vec3(0.17,0.42,0.49),0.32+f*0.32+glint*0.09);
+ ALBEDO+=vec3(0.045,0.065,0.07)*smoothstep(0.90,1.0,ripple);
  NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(a*0.08,0,b*0.08,0)).xyz);
- ALPHA=0.66+f*0.26;
- ROUGHNESS=0.15;
- SPECULAR=0.8;
+ ALPHA=0.84+f*0.12;
+ ROUGHNESS=0.40;
+ SPECULAR=0.25;
 }

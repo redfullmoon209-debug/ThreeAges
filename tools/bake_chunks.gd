@@ -12,6 +12,10 @@ var multimesh_count := 0
 var source_meshes := 0
 var terrain_fallback: Dictionary = {}
 var ground_material: ShaderMaterial
+var pool_material: ShaderMaterial
+var cascade_material: ShaderMaterial
+var water_instances := 0
+var overflow_instances := 0
 
 func _initialize() -> void:
 	call_deferred("_bake")
@@ -37,6 +41,12 @@ func _asset(path: String) -> Array:
 				for surface in range(ground.get_surface_count()):
 					ground.surface_set_material(surface, ground_material)
 				item.mesh = ground
+		if _water_kind(path) > 0:
+			for item in result:
+				var water_mesh: Mesh = item.mesh.duplicate() as Mesh
+				for surface in range(water_mesh.get_surface_count()):
+					water_mesh.surface_set_material(surface, cascade_material if _water_kind(path) == 2 else pool_material)
+				item.mesh = water_mesh
 		if result.is_empty():
 			invalid += 1
 			printerr("No static meshes: ", path)
@@ -76,6 +86,11 @@ func _bake() -> void:
 			terrain_fallback[String(path)] = true
 	ground_material = ShaderMaterial.new()
 	ground_material.shader = preload("res://shaders/ground_recovery.gdshader")
+	pool_material = ShaderMaterial.new()
+	pool_material.shader = preload("res://shaders/fountain_water.gdshader")
+	cascade_material = ShaderMaterial.new()
+	cascade_material.shader = pool_material.shader
+	cascade_material.set_shader_parameter("cascade",true)
 	print("Terrain fallback meshes: ", terrain_fallback.size())
 	var index: Variant = _read(ROOT + "Placement/index.json")
 	if not index is Array or index.is_empty():
@@ -102,6 +117,12 @@ func _bake() -> void:
 				var mesh: Mesh = model.mesh
 				var t: Transform3D = placement * model.transform
 				var bounds: AABB = t * mesh.get_aabb()
+				var water_kind := _water_kind(String(item.asset))
+				if water_kind > 0:
+					water_instances += 1
+					if water_kind == 2:
+						overflow_instances += 1
+					print("FOUNTAIN_WATER ",item.asset," bounds=",bounds," cascade=",water_kind == 2)
 				# Large terrain pieces must stream according to their full extent,
 				# not just their origin; keep them in individual bound-aware cells.
 				var key := "%d_%d" % [floori(bounds.get_center().x/CELL), floori(bounds.get_center().z/CELL)]
@@ -246,6 +267,7 @@ func _bake() -> void:
 	if report != null:
 		report.store_string(JSON.stringify({"chunks":manifest.size(),"source_mesh_instances":source_meshes,"multimesh_batches":multimesh_count,"merged_surfaces_saved":merged_surfaces,"invalid_inputs":invalid}))
 		report.close()
+	print("FOUNTAIN_REPORT animated=",water_instances," overflow=",overflow_instances)
 	print("BAKE_OK chunks=",manifest.size()," source=",source_meshes," batches=",multimesh_count," merged_surfaces_saved=",merged_surfaces)
 	quit()
 
@@ -269,7 +291,19 @@ func _mergeable(mesh: ArrayMesh) -> bool:
 			return false
 	return mesh.get_blend_shape_count() == 0
 
+func _water_kind(label: String) -> int:
+	var name := label.to_lower()
+	for word in ["plazawater_overflow","waterfall","waterstream","water_stream","waterjet","water_jet"]:
+		if word in name:
+			return 2
+	for word in ["plazawater_pools","waterplane","water_surface"]:
+		if word in name:
+			return 1
+	return 0
+
 func _solid(label: String) -> bool:
+	if _water_kind(label) > 0:
+		return false
 	for word in ["flower","sm_grass","ta_grass_","fern","bush","leaves","foliage","skybox","skydome","particle","mist","waterplane","water_surface","plazawater","waterjet","water_jet","waterfall","waterstream","water_stream"]:
 		if word in label:
 			return false
@@ -282,5 +316,7 @@ func _own(parent: Node, node: Node, owner_node: Node = null) -> void:
 func _mesh_node(root: Node3D,mesh: Mesh,t: Transform3D) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
+	if mesh.get_surface_count() > 0 and mesh.surface_get_material(0) in [pool_material,cascade_material]:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.transform = t
 	_own(root,node)

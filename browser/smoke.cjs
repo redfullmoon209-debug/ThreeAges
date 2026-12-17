@@ -22,7 +22,14 @@ const {chromium}=require('playwright');
    if(process.env.THREEAGES_EXPECT_VERSION && !page.url().includes('/v'+process.env.THREEAGES_EXPECT_VERSION.slice(0,12)+'/')) throw new Error('Unexpected published version: '+page.url());
    const info=await page.evaluate(()=>({clean:window.threeAgesCleanCity,buildings:window.threeAgesBuildingCount,pos:window.threeAgesPosition}));
    if(!info.clean || info.buildings<8 || !info.pos || Math.hypot(info.pos[0],info.pos[2])<7) throw new Error('Clean city acceptance failed: '+JSON.stringify(info));
+   await page.waitForFunction(()=>window.threeAgesAvatar==='male' && window.threeAgesMotionTracks>=12,{},{timeout:30000});
    const shot=await page.screenshot({path:'browser-smoke.png'});
+   await page.keyboard.press('F2',{delay:120});
+   await page.waitForFunction(()=>window.threeAgesAvatar==='female' && window.threeAgesMotionTracks>=12,{},{timeout:30000});
+   await page.screenshot({path:'browser-smoke-female.png'});
+   await page.keyboard.press('F2',{delay:120});
+   await page.waitForFunction(()=>window.threeAgesAvatar==='male' && window.threeAgesMotionTracks>=12,{},{timeout:30000});
+   console.log('CORPSEWAR_BOTH_AVATARS_OK');
    const pink=await page.evaluate(async (data)=>{
       const im=new Image(); im.src=data; await im.decode();
       const c=document.createElement('canvas');c.width=im.width;c.height=im.height;

@@ -1,4 +1,6 @@
 extends CharacterBody3D
+const CorpseAvatar = preload("res://scripts/corpse_avatar.gd")
+var corpse_avatar: CorpseAvatar
 
 var yaw := 0.0
 var pitch := -0.25
@@ -85,6 +87,8 @@ func _valid_rig(model: Node3D) -> bool:
 	return skeleton_ok and skin_ok
 
 func available(gender: String) -> bool:
+	if CorpseAvatar.files_available(gender):
+		return true
 	var path := _model_path(gender)
 	if path.is_empty():
 		return false
@@ -99,6 +103,20 @@ func available(gender: String) -> bool:
 	return valid
 
 func set_character(gender: String) -> bool:
+	if CorpseAvatar.files_available(gender):
+		var candidate := CorpseAvatar.new()
+		visual.add_child(candidate)
+		if not candidate.build(gender):
+			candidate.free()
+			return false
+		if is_instance_valid(rig):
+			rig.free()
+		rig = candidate
+		corpse_avatar = candidate
+		avatar_gender = gender
+		animator = null
+		arm.spring_length = 4.5
+		return true
 	var path := _model_path(gender)
 	if path.is_empty():
 		return false
@@ -140,7 +158,10 @@ func set_character(gender: String) -> bool:
 	_animate("idle")
 	return true
 
-func _animate(state: String) -> void:
+func _animate(state: String, delta: float = 0.016) -> void:
+	if is_instance_valid(corpse_avatar):
+		corpse_avatar.animate(state,delta)
+		return
 	if animator == null:
 		return
 	var clip := StringName(clips.get(state,clips.get("idle","")))
@@ -155,6 +176,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled:
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		set_character("female" if avatar_gender=="male" else "male")
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed:
@@ -203,8 +226,8 @@ func _physics_process(delta: float) -> void:
 	if direction.length_squared() > 0.01:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, direction.z), delta * 10.0)
 	if not is_on_floor():
-		_animate("jump")
+		_animate("jump",delta)
 	elif direction.length_squared()>0.01:
-		_animate("run" if running else "walk")
+		_animate("run" if running else "walk",delta)
 	else:
-		_animate("idle")
+		_animate("idle",delta)

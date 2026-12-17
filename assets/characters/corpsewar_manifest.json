@@ -1,0 +1,95 @@
+{
+  "revision": "609f117d184d982e8ada4ae5f13fa11f9e3c6145",
+  "files": [
+    {
+      "source": "Male_slip/Male_Head.glb",
+      "dest": "male/head.glb",
+      "sha": "94385e40dad4b7601bf4312c05955694c85a3085",
+      "size": 1829656
+    },
+    {
+      "source": "Male_slip/Male_shirt.glb",
+      "dest": "male/shirt.glb",
+      "sha": "7c3b8cc8794cbac563eeb20eb9728e077592a197",
+      "size": 1934100
+    },
+    {
+      "source": "Male_slip/Male_hand.glb",
+      "dest": "male/hand.glb",
+      "sha": "65dc8462092968bc3a31e611e1e7583b118cd73f",
+      "size": 1882716
+    },
+    {
+      "source": "Male_slip/Male_pant.glb",
+      "dest": "male/pant.glb",
+      "sha": "26c34b183fdf1c1c09a0905ae2b3ddd7309d5f12",
+      "size": 1869880
+    },
+    {
+      "source": "Male_slip/Male_boot.glb",
+      "dest": "male/boot.glb",
+      "sha": "8805d51b3277ddc35490055e9078550606253c91",
+      "size": 1870728
+    },
+    {
+      "source": "Hair/Male_Hair_01.glb",
+      "dest": "male/hair.glb",
+      "sha": "346cf008e2279d6283c9622e9871b56347c1bd22",
+      "size": 726352
+    },
+    {
+      "source": "Female_slip/Female_Head.glb",
+      "dest": "female/head.glb",
+      "sha": "ca3198b95603ec834a3654c39c5691ec61c897a6",
+      "size": 1766088
+    },
+    {
+      "source": "Female_slip/Female_shirt.glb",
+      "dest": "female/shirt.glb",
+      "sha": "bcab4b9cfcff8f05e529909a35e7003b989804d6",
+      "size": 1886036
+    },
+    {
+      "source": "Female_slip/Female_hand.glb",
+      "dest": "female/hand.glb",
+      "sha": "c06f12f46f42465b83b1e7a459bba4f8fab6be14",
+      "size": 1792252
+    },
+    {
+      "source": "Female_slip/Female_pant.glb",
+      "dest": "female/pant.glb",
+      "sha": "066ebde18cc1916e57c7ac4442796c5fc59fb002",
+      "size": 1750956
+    },
+    {
+      "source": "Female_slip/Female_boot.glb",
+      "dest": "female/boot.glb",
+      "sha": "79e1c267feb0d9ff4796aba2578a6958e08f33ee",
+      "size": 1786836
+    },
+    {
+      "source": "Hair/Female_Hair_01.glb",
+      "dest": "female/hair.glb",
+      "sha": "c9a89dcc26ab54acc3200fff09eb0e219813ff31",
+      "size": 2410348
+    },
+    {
+      "source": "Assets/Characters/Animations/Male/Idle.fbx",
+      "dest": "motion/idle.fbx",
+      "sha": "2f93c53437b4503899109e3d26ce75952dfefd3e",
+      "size": 575200
+    },
+    {
+      "source": "Assets/Characters/Animations/Male/Walking.fbx",
+      "dest": "motion/walk.fbx",
+      "sha": "cb672e13629e11dbd95bac8e7fc988f7568f7cf3",
+      "size": 250176
+    },
+    {
+      "source": "Assets/Characters/Animations/Male/Running.fbx",
+      "dest": "motion/run.fbx",
+      "sha": "b3b848fc7f665efcc8ca0c15dc11c8ea220994d6",
+      "size": 222608
+    }
+  ]
+}

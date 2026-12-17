@@ -22,6 +22,7 @@ jobs:
           python3 tools/prepare_map.py
           python3 tools/audit_models.py
           python3 clean_city/curate_art.py
+          python3 tools/import_corpse_characters.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

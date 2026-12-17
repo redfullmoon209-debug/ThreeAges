@@ -9,6 +9,7 @@ var started := false
 var tick := 0.0
 var menu: Control
 var touch: Controls
+var switch_button: Button
 var enter: Button
 var message: Label
 var choice := ""
@@ -62,18 +63,25 @@ func _ready() -> void:
 	ui.add_child(touch)
 	touch.hide()
 	status.hide()
+	switch_button = Button.new()
+	switch_button.text = "Switch M/F"
+	switch_button.position = Vector2(16,65)
+	switch_button.focus_mode = Control.FOCUS_NONE
+	switch_button.pressed.connect(_switch_avatar)
+	ui.add_child(switch_button)
+	switch_button.hide()
 	_make_menu(ui)
 	_web("window.threeAgesState='menu';window.dispatchEvent(new Event('threeages-state'));")
 
 func _physics_process(delta: float) -> void:
-	if player.enabled and not started and player.is_on_floor() and city.building_count>=8:
+	if player.enabled and not started and player.is_on_floor() and city.building_count>=8 and player.avatar_gender != "":
 		started = true
 		_web("window.threeAgesCleanCity=true;window.threeAgesBuildingCount="+str(city.building_count)+";window.threeAgesState='playable';window.dispatchEvent(new Event('threeages-state'));")
 	tick += delta
 	if tick >= 0.20:
 		tick = 0
 		status.text = "THREEAGES | MAIN CITY | FPS %d\nWASD / touch | JUMP | R / RESET | drag / orbit" % Engine.get_frames_per_second()
-		_web("window.threeAgesPosition="+JSON.stringify([player.position.x,player.position.y,player.position.z])+";window.threeAgesGrounded="+JSON.stringify(player.is_on_floor())+";")
+		_web("window.threeAgesPosition="+JSON.stringify([player.position.x,player.position.y,player.position.z])+";window.threeAgesGrounded="+JSON.stringify(player.is_on_floor())+";window.threeAgesAvatar="+JSON.stringify(player.avatar_gender)+";window.threeAgesMotionTracks="+str(player.corpse_avatar.matched_tracks if is_instance_valid(player.corpse_avatar) else 0)+";")
 
 func _web(code: String) -> void:
 	if OS.has_feature("web"):
@@ -141,7 +149,8 @@ func _make_menu(ui: CanvasLayer) -> void:
 		_choose("male" if male_ok else "female")
 	else:
 		message.text = "Rigged models not available. Explore the city without an avatar."
-		enter.text = "Explore Main City"
+		enter.text = "Character files unavailable"
+		enter.disabled = true
 	enter.grab_focus()
 
 func _choose(gender: String) -> void:
@@ -158,5 +167,10 @@ func _enter() -> void:
 	menu.hide()
 	touch.show()
 	status.show()
+	switch_button.show()
 	player.enabled = true
 	_web("window.threeAgesState='map_loading';window.dispatchEvent(new Event('threeages-state'));")
+
+func _switch_avatar() -> void:
+	if player.enabled:
+		player.set_character("female" if player.avatar_gender=="male" else "male")

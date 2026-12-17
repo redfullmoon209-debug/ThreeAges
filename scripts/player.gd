@@ -68,7 +68,7 @@ func _ready() -> void:
 
 func _model_path(gender: String) -> String:
 	for ext in ["tscn","glb","gltf","fbx"]:
-		var path := "res://assets/characters/"+gender+"."+ext
+		var path: String = "res://assets/characters/"+gender+"."+String(ext)
 		if ResourceLoader.exists(path):
 			return path
 	return ""

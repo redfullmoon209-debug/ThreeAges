@@ -12,7 +12,8 @@ var status: Label
 var spawn_pending := false
 var spawn_wait := 0.0
 var actual_map := false
-const SPAWN_CENTER := Vector3(9, 0, 9)
+const SPAWN_CENTER := Vector3(0, 0, 12)
+const FOUNTAIN_SAFE_RADIUS := 5.0
 
 func _ready() -> void:
 	if not OS.has_feature("web"):
@@ -33,7 +34,7 @@ func _ready() -> void:
 	settings.ambient_light_energy = 0.65
 	settings.fog_enabled = true
 	settings.fog_light_color = Color("#c0d0db")
-	settings.fog_density = 0.003
+	settings.fog_density = 0.0018
 	env.environment = settings
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -57,13 +58,13 @@ func _ready() -> void:
 	var touch_ui := MobileControls.new()
 	touch_ui.player = player
 	ui.add_child(touch_ui)
-	player.position = Vector3(9,30,9)
+	player.position = SPAWN_CENTER + Vector3.UP * 30.0
 	streamer = Streamer.new()
 	add_child(streamer)
 	actual_map = streamer.setup(player)
 	_web_status("map_loading" if actual_map else "map_missing")
 	if actual_map:
-		player.position = Vector3(9, 30, 9)
+		player.position = SPAWN_CENTER + Vector3.UP * 30.0
 		spawn_pending = true
 	else:
 		var floor_body := StaticBody3D.new()
@@ -89,6 +90,8 @@ func _physics_process(delta: float) -> void:
 			var spawn: Variant = _find_safe_spawn()
 			if spawn != null:
 				player.respawn(spawn)
+				if OS.has_feature("web"):
+					JavaScriptBridge.eval("window.threeAgesSpawnRadius = " + str(Vector2(player.position.x,player.position.z).length()))
 				player.enabled = true
 				spawn_pending = false
 
@@ -96,6 +99,8 @@ func _physics_process(delta: float) -> void:
 				status.text = "No clear terrain spawn found. Retrying."
 				spawn_wait = 0.0
 				return
+	if actual_map and player.enabled and Vector2(player.position.x,player.position.z).length() < FOUNTAIN_SAFE_RADIUS:
+		player.respawn(player.checkpoint)
 	if actual_map and player.enabled and not stone_done and streamer.pending_count() == 0 and streamer.active_count() > 0:
 		stone_done = true
 		var decor := StoneDecor.new()
@@ -129,6 +134,8 @@ func _find_safe_spawn() -> Variant:
 			var angle := TAU * float(i) / 12.0
 			candidates.append(Vector3(cos(angle)*distance,0,sin(angle)*distance))
 	for p in candidates:
+		if Vector2(p.x,p.z).length() < FOUNTAIN_SAFE_RADIUS + 2.0:
+			continue
 		var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 500.0,p - Vector3.UP * 500.0,2,[player.get_rid()])
 		var hit := space.intersect_ray(ray)
 		if hit.is_empty() or Vector3(hit.normal).y < 0.7:

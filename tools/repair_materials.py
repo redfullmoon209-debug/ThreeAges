@@ -96,10 +96,55 @@ def rebuild_vegetation(doc,model,rel):
         report.setdefault("mobile_vegetation",[]).append({"asset":rel,"material":name,"original_texture":valid})
     return True
 
+# Quarantine models in the generated playtest, never delete source archives.
+# Generic/ancient village trees have repeatedly failed the visual repair pass.
+def quarantine_reasons(doc,model,rel):
+    low=rel.lower()
+    if any(x in low for x in ("landscapecomponent","plazawater","fountain","waterjet","waterfall","waterstream")):
+        return []
+    reasons=[]
+    if any(x in low for x in ("generic_tree","ancientvillage_tree")):
+        reasons.append("suspect tree family: remove from preview instead of another tint repair")
+    if "ancientvillage_building" in low:
+        reasons.append("suspect village building family: quarantine until visual review")
+    building=any(x in low for x in ("house","building","gazebo","pavilion","shelter","hut","market"))
+    for mat in doc.get("materials",[]):
+        name=mat.get("name","unnamed")
+        pbr=mat.get("pbrMetallicRoughness",{})
+        factor=pbr.get("baseColorFactor",[1,1,1,1])
+        em=mat.get("emissiveFactor",[0,0,0])
+        def pink(v):
+            return len(v)>=3 and v[0]>0.65 and v[2]>0.65 and v[1]<0.25
+        if pink(factor) or pink(em):
+            reasons.append("magenta material: "+name)
+        if "baseColorTexture" in pbr:
+            path=texpath(doc,mat,model)
+            if not path or not path.is_file():
+                reasons.append("missing base texture: "+name)
+                continue
+            try:
+                # Image statistics also inspect the actual pixel color, not only the filename.
+                with Image.open(path) as im:
+                    im.verify()
+                colored,magenta,spread=image_stats(path)
+                if magenta>0.18:
+                    reasons.append("magenta base texture: "+name)
+                if building and spread<3 and min(factor[:3])>0.85 and "alphaMode" not in mat:
+                    reasons.append("suspect blank building texture: "+name)
+            except Exception:
+                reasons.append("unreadable base texture: "+name)
+        elif building and min(factor[:3])>0.93 and not any(x in name.lower() for x in ("glass","metal","snow","plaster","white")):
+            reasons.append("untextured white building material: "+name)
+    return sorted(set(reasons))
+
 repaired={}
 for model in sorted((root/"Models").rglob("*.gltf")):
     doc=json.loads(model.read_text(encoding="utf-8"))
     rel=model.relative_to(root).as_posix()
+    reasons=quarantine_reasons(doc,model,rel)
+    if reasons:
+        report.setdefault("quarantined",{})[rel]=reasons
+        continue
     terrain="landscapecomponent" in rel.lower()
     vegetation=any(x in rel.lower() for x in ("tree","birch","pine","bush","fern","foliage"))
     valid_ground=False
@@ -151,3 +196,7 @@ print("MATERIAL_REPAIR terrain_fallback=",len(report["terrain_fallback"])," pink
 print("Terrain material sample:",json.dumps(report["terrain_materials"][:5]))
 
 print("MOBILE_VEGETATION_REBUILT",len(report.get("mobile_vegetation",[])))
+
+print("CITY_QUARANTINED_ASSETS",len(report.get("quarantined",{})))
+for asset,reasons in report.get("quarantined",{}).items():
+    print("QUARANTINED",asset,"; ".join(reasons))

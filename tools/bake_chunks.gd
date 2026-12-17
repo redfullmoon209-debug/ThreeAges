@@ -11,6 +11,8 @@ var merged_surfaces := 0
 var multimesh_count := 0
 var source_meshes := 0
 var terrain_fallback: Dictionary = {}
+var quarantined: Dictionary = {}
+var skipped_placements := 0
 var ground_material: ShaderMaterial
 var pool_material: ShaderMaterial
 var cascade_material: ShaderMaterial
@@ -82,6 +84,7 @@ func _matrix(m: Array) -> Transform3D:
 func _bake() -> void:
 	var repair: Variant = _read(ROOT + "Placement/material_repair.json")
 	if repair is Dictionary:
+		quarantined = repair.get("quarantined", {})
 		for path in repair.get("terrain_fallback", []):
 			terrain_fallback[String(path)] = true
 	ground_material = ShaderMaterial.new()
@@ -106,6 +109,9 @@ func _bake() -> void:
 		for item in rows:
 			if not item is Dictionary or not item.has("asset") or not item.has("matrix_column_major"):
 				invalid += 1
+				continue
+			if quarantined.has(String(item.asset)):
+				skipped_placements += 1
 				continue
 			var m: Array = item.matrix_column_major
 			if m.size() != 16:
@@ -267,6 +273,7 @@ func _bake() -> void:
 	if report != null:
 		report.store_string(JSON.stringify({"chunks":manifest.size(),"source_mesh_instances":source_meshes,"multimesh_batches":multimesh_count,"merged_surfaces_saved":merged_surfaces,"invalid_inputs":invalid}))
 		report.close()
+	print("CITY_QUARANTINE_PLACEMENTS ",skipped_placements)
 	print("FOUNTAIN_REPORT animated=",water_instances," overflow=",overflow_instances)
 	print("BAKE_OK chunks=",manifest.size()," source=",source_meshes," batches=",multimesh_count," merged_surfaces_saved=",merged_surfaces)
 	quit()

@@ -57,6 +57,7 @@ jobs:
           set -o pipefail
           godot --headless --path . --script res://tools/bake_chunks.gd 2>&1 | tee /tmp/bake.log
           grep -q BAKE_OK /tmp/bake.log
+          grep -Eq "FOUNTAIN_STONE_REPORT surfaces=[1-9][0-9]*" /tmp/bake.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/bake.log; then exit 1; fi
           test -s Assets/MainCity/Chunks/index.json
           cat Assets/MainCity/Chunks/report.json

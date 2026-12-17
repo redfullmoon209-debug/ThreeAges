@@ -14,6 +14,8 @@ var terrain_fallback: Dictionary = {}
 var quarantined: Dictionary = {}
 var skipped_placements := 0
 var ground_material: ShaderMaterial
+var fountain_stone: ShaderMaterial
+var fountain_stone_surfaces := 0
 var pool_material: ShaderMaterial
 var cascade_material: ShaderMaterial
 var water_instances := 0
@@ -43,6 +45,15 @@ func _asset(path: String) -> Array:
 				for surface in range(ground.get_surface_count()):
 					ground.surface_set_material(surface, ground_material)
 				item.mesh = ground
+		# Replace only the fountain's stone structure; the pool and overflow remain separate.
+		if "starterisland_fountain" in path.to_lower() and _water_kind(path) == 0:
+			for item in result:
+				var stone: Mesh = item.mesh.duplicate() as Mesh
+				for surface in range(stone.get_surface_count()):
+					stone.surface_set_material(surface, fountain_stone)
+					fountain_stone_surfaces += 1
+				item.mesh = stone
+			print("FOUNTAIN_STONE_REPLACED ",path," surfaces=",fountain_stone_surfaces)
 		if _water_kind(path) > 0:
 			for item in result:
 				var water_mesh: Mesh = item.mesh.duplicate() as Mesh
@@ -89,6 +100,8 @@ func _bake() -> void:
 			terrain_fallback[String(path)] = true
 	ground_material = ShaderMaterial.new()
 	ground_material.shader = preload("res://shaders/ground_recovery.gdshader")
+	fountain_stone = ShaderMaterial.new()
+	fountain_stone.shader = preload("res://shaders/fountain_stone.gdshader")
 	pool_material = ShaderMaterial.new()
 	pool_material.shader = preload("res://shaders/fountain_water.gdshader")
 	cascade_material = ShaderMaterial.new()
@@ -274,6 +287,7 @@ func _bake() -> void:
 		report.store_string(JSON.stringify({"chunks":manifest.size(),"source_mesh_instances":source_meshes,"multimesh_batches":multimesh_count,"merged_surfaces_saved":merged_surfaces,"invalid_inputs":invalid}))
 		report.close()
 	print("CITY_QUARANTINE_PLACEMENTS ",skipped_placements)
+	print("FOUNTAIN_STONE_REPORT surfaces=",fountain_stone_surfaces)
 	print("FOUNTAIN_REPORT animated=",water_instances," overflow=",overflow_instances)
 	print("BAKE_OK chunks=",manifest.size()," source=",source_meshes," batches=",multimesh_count," merged_surfaces_saved=",merged_surfaces)
 	quit()

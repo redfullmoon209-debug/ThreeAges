@@ -159,13 +159,13 @@ func _geometry() -> void:
 	# Separate residential and service buildings from the central avenue.
 	for sx in [-1.0,1.0]:
 		for sz in [-1.0,1.0]:
-			var p := Vector3(sx*28,0,sz*23)
+			var p := Vector3(sx*23,0,sz*23)
 			_building(p,PI*0.5 if sx<0 else -PI*0.5,1.0,false)
-			_building(Vector3(sx*43,0,sz*40),0.0 if sz<0 else PI,1.12,true)
-			_garden(Vector3(sx*12,0,sz*27))
-			_garden(Vector3(sx*35,0,sz*9))
+			_building(Vector3(sx*37,0,sz*35),0.0 if sz<0 else PI,1.12,true)
+			_garden(Vector3(sx*11,0,sz*21))
+			_garden(Vector3(sx*26,0,sz*9))
 	# Main hall beyond the north gate avenue, aligned with the city axis.
-	_building(Vector3(0,0,-48),0,1.30,true)
+	_building(Vector3(0,0,-38),0,1.30,true)
 	for i in range(8):
 		var a := TAU*float(i)/8.0+PI/8.0
 		var p := Vector3(cos(a)*20.5,0,sin(a)*20.5)
@@ -181,43 +181,13 @@ func _geometry() -> void:
 	_fountain()
 
 func _building(p: Vector3, angle: float, k: float, tall: bool) -> void:
+	var role := "house_b" if tall else "house_a"
+	var bounds := _art(role,p,12.0*k,angle)
+	if bounds.size.length_squared()<=0.0:
+		push_error("Curated building missing: "+role)
+		return
 	building_count += 1
-	var width := 11.0*k
-	var depth := 8.0*k
-	var height := 4.0*k
-	var basis := Basis(Vector3.UP,angle)
-	_box(p+Vector3.UP*0.20,Vector3(width+1.7,0.4,depth+1.7),"stone_dark",angle)
-	_box(p+Vector3.UP*0.45,Vector3(width+1.0,0.20,depth+1.0),"stone_light",angle)
-	_box(p+Vector3.UP*(0.55+height*0.5),Vector3(width,height,depth),"plaster",angle)
-	_collision(p+Vector3.UP*(0.55+height*0.5),Vector3(width,height,depth),angle)
-	for x in [-0.46,-0.15,0.15,0.46]:
-		for z in [-0.51,0.51]:
-			var v := p+basis*Vector3(x*width,0,z*depth)
-			_box(v+Vector3.UP*(0.55+height*0.5),Vector3(0.35*k,height+0.2,0.35*k),"wood",angle)
-	for z in [-0.51,0.51]:
-		for x in [-0.31,0.31]:
-			var v := p+basis*Vector3(x*width,2.6*k,z*depth)
-			_box(v,Vector3(1.7*k,1.65*k,0.14),"wood_dark",angle)
-			_box(v+basis*Vector3(0,0,z*0.25),Vector3(1.35*k,1.30*k,0.13),"window",angle)
-			for bar in [-0.38,0.0,0.38]:
-				_box(v+basis*Vector3(bar*k,0,z*0.42),Vector3(0.10,1.35*k,0.12),"gold",angle)
-		var door := p+basis*Vector3(0,1.65*k,z*depth)
-		_box(door,Vector3(1.9*k,2.65*k,0.22),"wood_dark",angle)
-		_box(door+basis*Vector3(0,0.04,z*0.40),Vector3(0.12,2.55*k,0.16),"gold",angle)
-	for x in [-0.50,0.50]:
-		for z in [-0.42,0.0,0.42]:
-			_box(p+basis*Vector3(x*width,0.55+height*0.5,z*depth),Vector3(0.30*k,height,0.30*k),"wood",angle)
-	_box(p+Vector3.UP*(height+0.52),Vector3(width+0.7,0.35,depth+0.7),"wood_dark",angle)
-	_place("roof","roof",p+Vector3.UP*(height+0.68),Vector3(width+3.0*k,2.9*k,depth+3.0*k),angle)
-	_box(p+Vector3.UP*(height+2.94*k),Vector3(width*0.26,0.23*k,0.40*k),"roof_ridge",angle)
-	if tall:
-		_box(p+Vector3.UP*(height+2.35*k),Vector3(width*0.43,1.25*k,depth*0.46),"wood",angle)
-		_place("roof","roof",p+Vector3.UP*(height+3.03*k),Vector3(width*0.62,1.65*k,depth*0.67),angle)
-		_box(p+Vector3.UP*(height+4.45*k),Vector3(width*0.13,0.18,0.32),"gold",angle)
-	for x in [-1.0,1.0]:
-		var pos := p+basis*Vector3(x*width*0.44,0,depth*0.65)
-		_place("cylinder","lantern",pos+Vector3.UP*2.7,Vector3(0.52,0.78,0.52))
-		_box(pos+Vector3.UP*3.15,Vector3(0.61,0.10,0.61),"gold")
+	_collision(p+Vector3.UP*minf(bounds.size.y*0.35,2.0),Vector3(bounds.size.x*0.76,minf(bounds.size.y*0.7,4.0),bounds.size.z*0.76),angle)
 
 func _wall(p: Vector3, angle: float) -> void:
 	_box(p+Vector3.UP*1.6,Vector3(49,3.2,1.6),"stone",angle)
@@ -228,36 +198,32 @@ func _wall(p: Vector3, angle: float) -> void:
 		_box(p+b*Vector3(-22.0+float(i)*4.0,3.65,0),Vector3(1.4,0.50,1.65),"stone_light",angle)
 
 func _gate(p: Vector3, angle: float) -> void:
+	var bounds := _art("gate",p,13.0,angle)
+	if bounds.size.length_squared()<=0.0:
+		push_error("Curated city gate missing")
+		return
 	var b := Basis(Vector3.UP,angle)
-	for x in [-4.6,4.6]:
-		var v := p+b*Vector3(x,0,0)
-		_box(v+Vector3.UP*2.6,Vector3(1.9,5.2,2.2),"stone",angle)
-		_box(v+Vector3.UP*5.0,Vector3(2.35,0.45,2.65),"wood",angle)
-		_collision(v+Vector3.UP*2.6,Vector3(1.9,5.2,2.2),angle)
-	_box(p+Vector3.UP*5.2,Vector3(11.8,0.9,2.5),"wood_dark",angle)
-	_box(p+Vector3.UP*6.0,Vector3(7.0,1.1,2.4),"wood",angle)
-	_place("roof","roof",p+Vector3.UP*6.50,Vector3(13.7,2.6,5.6),angle)
-	_box(p+Vector3.UP*8.55,Vector3(3.2,0.23,0.45),"gold",angle)
+	for x in [-4.9,4.9]:
+		_collision(p+b*Vector3(x,2.0,0),Vector3(1.4,4.0,1.6),angle)
 
 func _tree(p: Vector3, scale_factor: float) -> void:
-	_place("cylinder","bark",p+Vector3.UP*1.7*scale_factor,Vector3(0.52,3.4,0.52)*scale_factor)
-	_collision(p+Vector3.UP*1.6*scale_factor,Vector3(0.5,3.2,0.5)*scale_factor)
-	for i in range(7):
-		var a := TAU*float(i)/7.0
-		var r := 0.85 if i<6 else 0.0
-		var pos := p+Vector3(cos(a)*r,3.3+0.42*cos(a),sin(a)*r)*scale_factor
-		_place("sphere",["leaf","leaf_light","leaf_dark"][i%3],pos,Vector3(2.9,1.7,2.8)*scale_factor)
+	var role := "tree_a" if scale_factor>=0.9 else "tree_b"
+	var bounds := _art(role,p,3.6*scale_factor,rng.randf_range(0,TAU))
+	if bounds.size.length_squared()>0.0:
+		_collision(p+Vector3.UP*1.2,Vector3(0.42,2.4,0.42))
 
 func _garden(p: Vector3) -> void:
-	_place("cylinder","soil",p+Vector3.UP*0.08,Vector3(7.2,0.16,7.2))
-	_place("ring","stone_light",p+Vector3.UP*0.16,Vector3(7.6,1,7.6))
+	_place("cylinder","soil",p+Vector3.UP*0.025,Vector3(7.2,0.05,7.2))
+	_place("ring","stone_light",p+Vector3.UP*0.08,Vector3(7.6,1,7.6))
 	_tree(p+Vector3(-1.2,0,0.5),1.0)
 	_tree(p+Vector3(1.8,0,-1.2),0.72)
-	for i in range(18):
-		var a := TAU*float(i)/18.0
-		var v := p+Vector3(cos(a)*2.6,0.34,sin(a)*2.6)
-		_place("sphere","leaf_dark",v,Vector3(0.70,0.55,0.70))
-		_place("sphere","flower" if i%3==0 else "flower_white",v+Vector3.UP*0.28,Vector3(0.32,0.23,0.32))
+	for i in range(8):
+		var a := TAU*float(i)/8.0
+		var v := p+Vector3(cos(a)*2.6,0.02,sin(a)*2.6)
+		_art("bush",v,0.85,a)
+		if i%2==0:
+			_art("flower",v+Vector3(0.22,0,0.2),0.65,a)
+	_art("rock",p+Vector3(0,0,2.0),1.5,0)
 	_box(p+Vector3(0,0.45,4.1),Vector3(2.5,0.20,0.65),"wood")
 	for x in [-0.85,0.85]:
 		_box(p+Vector3(x,0.2,4.1),Vector3(0.18,0.40,0.48),"stone_dark")
@@ -335,3 +301,47 @@ func _process(delta: float) -> void:
 		var forward := right.cross(direction).normalized()
 		var basis := Basis(right*0.055,direction*0.14,forward*0.055)
 		drops.set_instance_transform(i,Transform3D(basis,p))
+
+# Real imported geometry, centered at its own ground level and uniformly scaled.
+func _art(role: String, p: Vector3, size: float, angle: float = 0.0) -> AABB:
+	var path := "res://clean_city/art/"+role+"/mesh.gltf"
+	if not ResourceLoader.exists(path):
+		return AABB()
+	var packed := ResourceLoader.load(path) as PackedScene
+	if packed == null:
+		return AABB()
+	var sample := packed.instantiate() as Node3D
+	if sample == null:
+		return AABB()
+	var bounds := AABB()
+	var found := false
+	for n in sample.find_children("*","MeshInstance3D",true,false):
+		var m := n as MeshInstance3D
+		var transform := Transform3D.IDENTITY
+		var cur: Node = m
+		while cur != null:
+			if cur is Node3D:
+				transform = (cur as Node3D).transform * transform
+			if cur == sample:
+				break
+			cur = cur.get_parent()
+		var bb: AABB = transform * m.get_aabb()
+		bounds = bounds.merge(bb) if found else bb
+		found = true
+	if not found or maxf(bounds.size.x,bounds.size.z)<0.01:
+		sample.free()
+		return AABB()
+	var factor := size/maxf(bounds.size.x,bounds.size.z)
+	var wrapper := Node3D.new()
+	wrapper.position = p
+	wrapper.rotation.y = angle
+	wrapper.scale = Vector3.ONE*factor
+	add_child(wrapper)
+	var anchor := Node3D.new()
+	anchor.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
+	wrapper.add_child(anchor)
+	anchor.add_child(sample)
+	for n in sample.find_children("*","MeshInstance3D",true,false):
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return AABB(Vector3.ZERO,bounds.size*factor)
+

@@ -306,7 +306,7 @@ func _bridge(_x: float,z: float) -> void:
 				_box(Vector3(px,y+0.47,z+side*1.53),Vector3(0.17,0.95,0.17),"fence")
 	# Low end ramps make the bridge accessible without jumping.
 	for side in [-1.0,1.0]:
-		var end_x := x+side*5.75
+		var end_x: float = x+float(side)*5.75
 		var yy := _land_y(end_x,z)
 		_box(Vector3(end_x,yy+0.11,z),Vector3(0.6,0.22,3.2),"wood")
 		_collision(Vector3(end_x,yy+0.11,z),Vector3(0.6,0.22,3.2))

@@ -1,15 +1,5 @@
 name: Windows PC playtest
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'SourceAssets/Maps/MainCity_Lv001_044/**'
-      - '.github/workflows/windows.yml'
-      - 'scripts/**'
-      - 'tools/**'
-      - 'project.godot'
-      - 'scenes/**'
-      - 'export_presets.cfg'
   workflow_dispatch:
     inputs:
       movement_only:

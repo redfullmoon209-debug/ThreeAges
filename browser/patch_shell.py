@@ -9,7 +9,7 @@ html=r'''
 #threeages-boot small { max-width:650px; color:#bccad3; margin-top:15px; overflow-wrap:anywhere; }
 #threeages-progress { width:min(380px,75vw); margin-top:18px; accent-color:#d5b46d; }
 </style>
-<div id="threeages-boot"><h1>สามวัยพิชิตอสูร</h1><div id="threeages-message">กำลังโหลดเกมและแผนที่...</div><progress id="threeages-progress"></progress><small id="threeages-detail">ครั้งแรกต้องโหลดข้อมูลแมพผ่านอินเทอร์เน็ต</small></div>
+<div id="threeages-boot"><h1>สามวัยพิชิตอสูร</h1><div id="threeages-message">กำลังโหลดเกมและแผนที่...</div><progress id="threeages-progress"></progress><small id="threeages-detail">โหลดตัวเกมก่อน จากนั้นโหลดเฉพาะพื้นที่ใกล้ตัวละคร</small></div>
 <script>
 window.threeAgesState = 'downloading';
 (() => {
@@ -20,7 +20,8 @@ window.threeAgesState = 'downloading';
  window.threeAgesError=(message)=>{box.style.display='flex';msg.textContent='เปิดเกมไม่สำเร็จ';detail.textContent=String(message).slice(0,500);progress.style.display='none';};
  window.addEventListener('threeages-state',()=>{
    if(window.threeAgesState==='playable'){box.style.display='none';}
-   else if(window.threeAgesState==='map_loading'){msg.textContent='กำลังประกอบเมืองและหาจุดเกิดตัวละคร';detail.textContent='โหลดไฟล์แล้ว กำลังเริ่มเกม';progress.removeAttribute('value');}
+   else if(window.threeAgesState==='map_loading'){msg.textContent='กำลังประกอบเมืองและหาจุดเกิดตัวละคร';detail.textContent='กำลังดาวน์โหลดก้อนแมพใกล้ตัวละคร';progress.removeAttribute('value');}
+   else if(window.threeAgesState==='map_failed'){window.threeAgesError('โหลดก้อนแมพไม่สำเร็จ กรุณารีเฟรช');}
    else if(window.threeAgesState==='map_missing'){window.threeAgesError('ไม่พบข้อมูลแมพในเกมที่เผยแพร่');}
  });
  window.addEventListener('error', e=>window.threeAgesError(e.message||'Browser error'));

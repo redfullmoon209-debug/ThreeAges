@@ -8,6 +8,15 @@ var visual: Node3D
 var limbs: Array[Node3D] = []
 var phase := 0.0
 var enabled := false
+var touch_move := Vector2.ZERO
+
+func touch_jump() -> void:
+	jump_buffer = 0.25
+
+func orbit(relative: Vector2) -> void:
+	yaw -= relative.x * 0.003
+	pitch = clampf(pitch - relative.y * 0.003, -1.1, 0.45)
+	camera_pivot.rotation = Vector3(pitch, yaw, 0)
 var jump_buffer := 0.0
 var coyote := 0.0
 var jump_down := false
@@ -63,8 +72,9 @@ func _ready() -> void:
 	var camera := Camera3D.new()
 	arm.add_child(camera)
 	camera.current = true
-	camera.far = 1800.0
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	camera.far = 180.0
+	if not OS.has_feature("web") and not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _part(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color, round_shape: bool) -> void:
 	var obj := MeshInstance3D.new()
@@ -114,8 +124,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote = maxf(0.0, coyote - delta)
 	var direction := Vector3(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), 0, float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-	direction = direction.normalized().rotated(Vector3.UP, yaw)
-	var running := Input.is_physical_key_pressed(KEY_SHIFT)
+	direction += Vector3(touch_move.x,0,touch_move.y)
+	direction = direction.limit_length().rotated(Vector3.UP, yaw)
+	var running := Input.is_physical_key_pressed(KEY_SHIFT) or touch_move.length() > 0.85
 	var speed := 5.6 if running else 2.8
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed

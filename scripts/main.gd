@@ -2,6 +2,7 @@ extends Node3D
 
 const Player = preload("res://scripts/player.gd")
 const Streamer = preload("res://scripts/streamer.gd")
+const MobileControls = preload("res://scripts/mobile_controls.gd")
 var player: Player
 var streamer: Streamer
 var status: Label
@@ -38,6 +39,10 @@ func _ready() -> void:
 	status.add_theme_constant_override("shadow_offset_y", 2)
 	player = Player.new()
 	add_child(player)
+	var touch_ui := MobileControls.new()
+	touch_ui.player = player
+	ui.add_child(touch_ui)
+	player.position = Vector3(9,30,9)
 	streamer = Streamer.new()
 	add_child(streamer)
 	actual_map = streamer.setup(player)
@@ -76,17 +81,19 @@ func _physics_process(delta: float) -> void:
 				status.text = "No clear terrain spawn found. Retrying."
 				spawn_wait = 0.0
 				return
-	if actual_map:
+if actual_map:
 		status.text = "MainCity | chunks: %d | loading: %d | FPS: %d" % [streamer.active_count(), streamer.pending_count(), Engine.get_frames_per_second()]
 		if spawn_pending:
 			status.text += " | loading spawn"
+			if streamer.failures > 0:
+				_web_status("map_failed")
 		if OS.has_feature("web"):
-			status.text += "\nCHROME PREVIEW - central city only; PC visuals differ"
+			status.text += "\nMOBILE FIRST | streaming city preview"
 			if player.enabled and Vector2(player.position.x,player.position.z).length() > 65.0:
 				player.respawn(player.checkpoint)
 	else:
 		status.text = "MOVEMENT TEST ONLY - real map archive not prepared"
-	status.text += "\nWASD walk | Shift run | Space jump | R reset | Mouse orbit | Wheel zoom | Esc release mouse"
+	status.text += "\nWASD / touch stick | Space / JUMP | R / RESET | drag / orbit"
 
 func _find_safe_spawn() -> Variant:
 	var space := get_world_3d().direct_space_state

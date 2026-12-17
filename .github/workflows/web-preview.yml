@@ -6,10 +6,14 @@ on:
       - 'browser/**'
       - '.github/workflows/web-preview.yml'
       - 'scripts/**'
+      - 'shaders/**'
       - 'tools/**'
       - 'scenes/**'
       - 'project.godot'
   workflow_dispatch:
+concurrency:
+  group: mobile-web-main
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -64,6 +68,8 @@ jobs:
           test -s build/web/index.html
           test -s build/web/index.pck
           du -h build/web/index.pck
+      - name: Build downloadable mobile map packs
+        run: python3 browser/prepare_web.py packs
       - name: Add loading and startup diagnostics
         run: python3 browser/patch_shell.py
       - name: Browser acceptance before publication

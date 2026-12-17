@@ -30,6 +30,10 @@ elif sys.argv[1]=="post":
         raise SystemExit("No city chunks found")
     index.write_text(json.dumps(selected))
     files=["res://scenes/main.tscn"]+[r["path"] for r in selected]
+    # Godot's scene-only export did not include transitive GDScript preloads.
+    for folder, pattern in (("scripts","*.gd"),("shaders","*.gdshader")):
+        files.extend("res://"+f.relative_to(root).as_posix() for f in sorted((root/folder).rglob(pattern)))
+    print("WEB explicitly selected scripts:",[f for f in files if f.endswith(".gd")])
     selected_config=", ".join(json.dumps(x) for x in files)
     preset=f'''[preset.0]
 
@@ -38,7 +42,7 @@ platform="Web"
 runnable=true
 dedicated_server=false
 custom_features=""
-export_filter="scenes"
+export_filter="resources"
 export_files=PackedStringArray({selected_config})
 include_filter="Assets/MainCity/Chunks/index.json"
 exclude_filter="SourceAssets/*,Assets/MainCity/Placement/*"

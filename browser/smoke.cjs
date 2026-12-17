@@ -2,12 +2,15 @@ const {chromium}=require('playwright');
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:960,height:540}});
- page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500));});
+ let fatal=null;
+ page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500)); if(/SCRIPT ERROR: Parse Error|Failed to load script/.test(m.text())) fatal=m.text();});
  page.on('pageerror',e=>console.log('PAGE_ERROR',String(e)));
  page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));
  try {
    await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
-   await page.waitForFunction(()=>window.threeAgesState==='playable',{},{timeout:300000});
+   const deadline=Date.now()+300000;
+   while(Date.now()<deadline){if(fatal) throw new Error(fatal); if(await page.evaluate(()=>window.threeAgesState==='playable')) break; await new Promise(r=>setTimeout(r,1000));}
+   if(!(await page.evaluate(()=>window.threeAgesState==='playable'))) throw new Error('Playable state not reached');
    await page.screenshot({path:'browser-smoke.png'});
    console.log('BROWSER_PLAYABLE');
  } catch(e){

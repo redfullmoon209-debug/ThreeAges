@@ -3,16 +3,20 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:960,height:540}});
  let fatal=null;
- page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500)); if(/SCRIPT ERROR: Parse Error|Failed to load script/.test(m.text())) fatal=m.text();});
+ page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500)); if(/SCRIPT ERROR|Failed to load script|Missing scene in pack|Map pack download\/mount failed/.test(m.text())) fatal=m.text();});
  page.on('pageerror',e=>console.log('PAGE_ERROR',String(e)));
  page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));
  try {
-   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
+   await page.goto(process.env.THREEAGES_TEST_URL || 'http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
    const deadline=Date.now()+300000;
-   while(Date.now()<deadline){if(fatal) throw new Error(fatal); if(await page.evaluate(()=>window.threeAgesState==='playable')) break; await new Promise(r=>setTimeout(r,1000));}
+   while(Date.now()<deadline){if(fatal) throw new Error(fatal); if(await page.evaluate(()=>window.threeAgesState==='playable')) break; if(await page.evaluate(()=>['map_failed','map_missing'].includes(window.threeAgesState))) throw new Error('Map startup failed'); await new Promise(r=>setTimeout(r,1000));}
    if(!(await page.evaluate(()=>window.threeAgesState==='playable'))) throw new Error('Playable state not reached');
+   await page.waitForTimeout(3000);
+   if(fatal) throw new Error(fatal);
+   if(!(await page.evaluate(()=>window.threeAgesState==='playable' && getComputedStyle(document.getElementById('threeages-boot')).display==='none'))) throw new Error('Game overlay remains visible');
+   if(process.env.THREEAGES_EXPECT_VERSION && !page.url().includes('/v'+process.env.THREEAGES_EXPECT_VERSION.slice(0,12)+'/')) throw new Error('Unexpected published version: '+page.url());
    await page.screenshot({path:'browser-smoke.png'});
-   console.log('BROWSER_PLAYABLE');
+   console.log('BROWSER_PLAYABLE',page.url());
  } catch(e){
    console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));
    await page.screenshot({path:'browser-smoke.png'}).catch(()=>{});

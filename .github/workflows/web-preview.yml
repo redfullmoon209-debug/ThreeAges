@@ -69,10 +69,10 @@ jobs:
           test -s build/web/index.html
           test -s build/web/index.pck
           du -h build/web/index.pck
-      - name: Build downloadable mobile map packs
-        run: python3 browser/prepare_web.py packs
       - name: Add loading and startup diagnostics
         run: python3 browser/patch_shell.py
+      - name: Create versioned release (same method as CorpseWar)
+        run: python3 browser/version_release.py
       - name: Browser acceptance before publication
         run: |
           npm install --no-save playwright

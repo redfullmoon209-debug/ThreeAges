@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 			if streamer.failures > 0:
 				_web_status("map_failed")
 		if OS.has_feature("web"):
-			status.text += "\nMOBILE FIRST | streaming city preview"
+			status.text += "\nMOBILE FIRST | stable city preview"
 			if player.enabled and Vector2(player.position.x,player.position.z).length() > 65.0:
 				player.respawn(player.checkpoint)
 	else:

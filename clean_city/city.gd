@@ -234,17 +234,32 @@ func _lantern(p: Vector3) -> void:
 	_place("cylinder","lantern",p+Vector3.UP*3.05,Vector3(0.65,0.76,0.65))
 	_place("roof","roof",p+Vector3.UP*3.45,Vector3(1.15,0.52,1.15))
 
+func _cylinder_collision(p: Vector3, radius: float, height: float) -> void:
+	var body := StaticBody3D.new()
+	body.position = p
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	col.shape = shape
+	body.add_child(col)
+	add_child(body)
+
 func _fountain() -> void:
 	# Fresh circular limestone basin, independent water surface and new jet simulation.
 	_place("cylinder","stone_dark",Vector3(0,0.18,0),Vector3(9.0,0.36,9.0))
-	_place("cylinder","stone",Vector3(0,0.42,0),Vector3(8.65,0.42,8.65))
+	# Solid basin floor at y=0.45, below the water surface at y=0.6525.
+	_place("cylinder","stone",Vector3(0,0.39,0),Vector3(8.65,0.12,8.65))
+	_cylinder_collision(Vector3(0,0.18,0),4.5,0.36)
+	_cylinder_collision(Vector3(0,0.39,0),4.325,0.12)
 	_place("cylinder","water",Vector3(0,0.64,0),Vector3(7.70,0.025,7.70))
 	_place("ring","stone_light",Vector3(0,0.82,0),Vector3(8.85,1,8.85))
 	for i in range(32):
 		var a := TAU*float(i)/32.0
-		var p := Vector3(cos(a)*4.05,0.47,sin(a)*4.05)
-		_box(p,Vector3(0.92,0.65,0.52),"stone",PI*0.5-a)
-		_collision(p,Vector3(0.96,0.85,0.58),PI*0.5-a)
+		# Matching visible and physical rim segments: no invisible teleport or wall.
+		var p := Vector3(cos(a)*4.10,0.50,sin(a)*4.10)
+		_box(p,Vector3(0.84,0.64,0.62),"stone",PI*0.5-a)
+		_collision(p,Vector3(0.84,0.64,0.62),PI*0.5-a)
 	_place("cylinder","stone_light",Vector3(0,1.03,0),Vector3(1.25,0.85,1.25))
 	_place("cylinder","stone",Vector3(0,1.60,0),Vector3(0.72,1.10,0.72))
 	_place("cylinder","stone_light",Vector3(0,2.15,0),Vector3(3.0,0.32,3.0))
@@ -252,7 +267,12 @@ func _fountain() -> void:
 	_place("ring","stone_light",Vector3(0,2.42,0),Vector3(3.08,1,3.08))
 	_place("cylinder","stone",Vector3(0,2.65,0),Vector3(0.44,0.62,0.44))
 	_place("sphere","gold",Vector3(0,3.02,0),Vector3(0.45,0.45,0.45))
-	_collision(Vector3(0,1.5,0),Vector3(1.2,3,1.2))
+	# Collision for stone pedestal and upper dish, never for water or droplets.
+	_cylinder_collision(Vector3(0,1.03,0),0.625,0.85)
+	_cylinder_collision(Vector3(0,1.60,0),0.36,1.10)
+	_cylinder_collision(Vector3(0,2.15,0),1.50,0.32)
+	_cylinder_collision(Vector3(0,2.65,0),0.22,0.62)
+	print("FOUNTAIN_PHYSICS_READY floor=0.45 rim=0.82 water=0.6525")
 
 func _finish_batches() -> void:
 	for key in batches:

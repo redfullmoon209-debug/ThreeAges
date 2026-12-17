@@ -1,0 +1,2 @@
+# Fountain collision
+Remove the radial respawn rule. Solid floor y=0.45 below shallow water, matching rim segments with top y=0.82, and cylinder collision for the stone pedestal and upper basin. Water remains visual only. Players can jump over the rim and stand in the basin or jump out. Browser acceptance now exercises walking into the rim, jumping in, standing, and jumping out using real keyboard input. Existing map art and original archives unchanged. Actual build and browser results pending.

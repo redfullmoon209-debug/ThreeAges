@@ -55,8 +55,6 @@ func _ready() -> void:
 	_web("window.threeAgesState='map_loading';window.dispatchEvent(new Event('threeages-state'));")
 
 func _physics_process(delta: float) -> void:
-	if Vector2(player.position.x,player.position.z).length()<3.85:
-		player.respawn(City.SPAWN)
 	if not started and player.is_on_floor() and city.building_count>=8:
 		started = true
 		_web("window.threeAgesCleanCity=true;window.threeAgesBuildingCount="+str(city.building_count)+";window.threeAgesState='playable';window.dispatchEvent(new Event('threeages-state'));")
@@ -64,7 +62,7 @@ func _physics_process(delta: float) -> void:
 	if tick >= 0.20:
 		tick = 0
 		status.text = "THREEAGES | CLEAN CITY 01 | FPS %d\nWASD / touch | JUMP | R / RESET | drag / orbit" % Engine.get_frames_per_second()
-		_web("window.threeAgesPosition="+JSON.stringify([player.position.x,player.position.y,player.position.z])+";")
+		_web("window.threeAgesPosition="+JSON.stringify([player.position.x,player.position.y,player.position.z])+";window.threeAgesGrounded="+JSON.stringify(player.is_on_floor())+";")
 
 func _web(code: String) -> void:
 	if OS.has_feature("web"):

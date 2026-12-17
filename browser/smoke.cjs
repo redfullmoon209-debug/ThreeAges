@@ -39,6 +39,41 @@ const {chromium}=require('playwright');
    if(!moved || Math.hypot(moved[0]-info.pos[0],moved[2]-info.pos[2])<0.25) throw new Error('Player movement failed');
    await page.screenshot({path:'browser-smoke-side.png'});
    if(fatal) throw new Error(fatal);
+   // Reset, walk into the rim, jump in, settle, then jump out.
+   const pos=()=>page.evaluate(()=>window.threeAgesPosition);
+   await page.keyboard.press('KeyR');
+   await page.waitForFunction(()=>Math.abs(window.threeAgesPosition[0])<0.15 && window.threeAgesPosition[2]>13.5,{},{timeout:15000});
+   await page.keyboard.down('KeyW');
+   try {
+     await page.waitForFunction(()=>window.threeAgesPosition[2]<4.95,{},{timeout:30000});
+     await page.waitForTimeout(1200);
+     const rim=await pos();
+     if(rim[2]<4.45 || rim[2]>4.95) throw new Error('Fountain rim collision failed: '+JSON.stringify(rim));
+     await page.keyboard.down('ShiftLeft');
+     await page.keyboard.press('Space');
+     await page.waitForFunction(()=>window.threeAgesPosition[2]<3.25,{},{timeout:15000});
+   } finally {
+     await page.keyboard.up('KeyW');
+     await page.keyboard.up('ShiftLeft');
+   }
+   await page.waitForFunction(()=>{const p=window.threeAgesPosition;return window.threeAgesGrounded && p[1]>0.35 && p[1]<0.58 && Math.hypot(p[0],p[2])>0.9 && Math.hypot(p[0],p[2])<3.45;},{},{timeout:20000});
+   const inside=await pos();
+   await page.waitForTimeout(1500);
+   const standing=await pos();
+   if(Math.hypot(standing[0]-inside[0],standing[2]-inside[2])>0.25) throw new Error('Fountain standing failed');
+   await page.screenshot({path:'browser-smoke-fountain.png'});
+   await page.keyboard.down('KeyS');
+   await page.keyboard.down('ShiftLeft');
+   try {
+     await page.keyboard.press('Space');
+     await page.waitForFunction(()=>window.threeAgesPosition[2]>4.9,{},{timeout:15000});
+   } finally {
+     await page.keyboard.up('KeyS');
+     await page.keyboard.up('ShiftLeft');
+   }
+   await page.waitForFunction(()=>window.threeAgesGrounded && window.threeAgesPosition[1]<0.18 && window.threeAgesPosition[2]>4.9,{},{timeout:15000});
+   console.log('FOUNTAIN_PLAYTEST_OK rim blocked, jumped in, stood, jumped out',JSON.stringify(standing));
+   if(fatal) throw new Error(fatal);
    console.log('BROWSER_PLAYABLE',page.url(),'CLEAN_CITY_BUILDINGS',info.buildings);
  } catch(e){
    console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));

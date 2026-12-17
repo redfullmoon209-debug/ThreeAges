@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'browser/**'
+      - 'clean_city/**'
       - '.github/workflows/web-preview.yml'
       - 'scripts/**'
       - 'shaders/**'
@@ -22,17 +23,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare map (requires all archive parts)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
-          python3 tools/prepare_map.py
-      - name: Recover material inputs
-        run: |
-          python3 -m pip install pillow
-          python3 tools/repair_materials.py
-          python3 tools/import_corpse_stones.py
-          python3 browser/prepare_web.py pre
       - name: Download Godot and matching export templates
         run: |
           set -euo pipefail
@@ -51,18 +41,9 @@ jobs:
           set -o pipefail
           godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
-          godot --headless --path . --check-only --script res://scripts/main.gd
-      - name: Bake static map chunks and shared instances
-        run: |
-          set -o pipefail
-          godot --headless --path . --script res://tools/bake_chunks.gd 2>&1 | tee /tmp/bake.log
-          grep -q BAKE_OK /tmp/bake.log
-          grep -Eq "FOUNTAIN_STONE_REPORT surfaces=[1-9][0-9]*" /tmp/bake.log
-          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/bake.log; then exit 1; fi
-          test -s Assets/MainCity/Chunks/index.json
-          cat Assets/MainCity/Chunks/report.json
-      - name: Select central-city scenes for the browser
-        run: python3 browser/prepare_web.py post
+          godot --headless --path . --check-only --script res://clean_city/main.gd
+      - name: Select only new city resources
+        run: cp clean_city/web_presets.cfg export_presets.cfg
       - name: Export Web
         run: |
           mkdir -p build/web
@@ -70,6 +51,7 @@ jobs:
           test -s build/web/index.html
           test -s build/web/index.pck
           du -h build/web/index.pck
+          test $(stat -c%s build/web/index.pck) -lt 20971520
       - name: Add loading and startup diagnostics
         run: python3 browser/patch_shell.py
       - name: Create versioned release (same method as CorpseWar)

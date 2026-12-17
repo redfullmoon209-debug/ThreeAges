@@ -16,10 +16,8 @@ const {chromium}=require('playwright');
    if(fatal) throw new Error(fatal);
    if(!(await page.evaluate(()=>window.threeAgesState==='playable' && getComputedStyle(document.getElementById('threeages-boot')).display==='none'))) throw new Error('Game overlay remains visible');
    if(process.env.THREEAGES_EXPECT_VERSION && !page.url().includes('/v'+process.env.THREEAGES_EXPECT_VERSION.slice(0,12)+'/')) throw new Error('Unexpected published version: '+page.url());
-   const stones=await page.evaluate(()=>window.threeAgesStoneCount||0);
-   if(stones<1) throw new Error('No CorpseWar path stones placed');
-   const spawnRadius=await page.evaluate(()=>window.threeAgesSpawnRadius||0);
-   if(spawnRadius<7) throw new Error('Unsafe fountain spawn: '+spawnRadius);
+   const info=await page.evaluate(()=>({clean:window.threeAgesCleanCity,buildings:window.threeAgesBuildingCount,pos:window.threeAgesPosition}));
+   if(!info.clean || info.buildings<8 || !info.pos || Math.hypot(info.pos[0],info.pos[2])<7) throw new Error('Clean city acceptance failed: '+JSON.stringify(info));
    const shot=await page.screenshot({path:'browser-smoke.png'});
    const pink=await page.evaluate(async (data)=>{
       const im=new Image(); im.src=data; await im.decode();
@@ -29,16 +27,19 @@ const {chromium}=require('playwright');
       let count=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i]>=245 && pixels[i+1]<=12 && pixels[i+2]>=245)count++;}
       return count;
    },'data:image/png;base64,'+shot.toString('base64'));
-   console.log('CITY_VISUAL_CHECK exact_magenta_pixels',pink,'spawn_radius',spawnRadius);
+   console.log('CITY_VISUAL_CHECK exact_magenta_pixels',pink,'buildings',info.buildings);
    if(pink>20) throw new Error('Visible magenta material in startup view: '+pink+' pixels');
-   // Capture a second view after walking sideways; keep original spawn acceptance.
+   await page.locator('canvas').first().focus();
+   // Verify actual player movement, not merely that the engine started.
    await page.keyboard.down('KeyD');
    await page.waitForTimeout(1400);
    await page.keyboard.up('KeyD');
    await page.waitForTimeout(700);
+   const moved=await page.evaluate(()=>window.threeAgesPosition);
+   if(!moved || Math.hypot(moved[0]-info.pos[0],moved[2]-info.pos[2])<0.25) throw new Error('Player movement failed');
    await page.screenshot({path:'browser-smoke-side.png'});
    if(fatal) throw new Error(fatal);
-   console.log('BROWSER_PLAYABLE',page.url(),'CORPSEWAR_STONES',stones);
+   console.log('BROWSER_PLAYABLE',page.url(),'CLEAN_CITY_BUILDINGS',info.buildings);
  } catch(e){
    console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));
    await page.screenshot({path:'browser-smoke.png'}).catch(()=>{});

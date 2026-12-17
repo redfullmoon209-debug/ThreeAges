@@ -25,7 +25,7 @@ elif sys.argv[1]=="post":
     records=json.loads(index.read_text())
     def distance(r):
         return math.hypot(max(r["min"][0],-r["max"][0],0),max(r["min"][1],-r["max"][1],0))
-    selected=[r for r in records if distance(r)<=165]
+    selected=[r for r in records if distance(r)<=110]
     if not selected:
         raise SystemExit("No city chunks found")
     index.write_text(json.dumps(selected))
@@ -59,6 +59,6 @@ html/focus_canvas_on_start=true
 progressive_web_app/enabled=false
 '''
     (root/"export_presets.cfg").write_text(preset)
-    print("WEB city chunks:",len(selected),"of",len(records))
+    print("WEB central playtest chunks:",len(selected),"of",len(records))
 else:
     raise SystemExit("Use pre or post")

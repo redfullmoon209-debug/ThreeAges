@@ -64,6 +64,20 @@ jobs:
           test -s build/web/index.html
           test -s build/web/index.pck
           du -h build/web/index.pck
+      - name: Add loading and startup diagnostics
+        run: python3 browser/patch_shell.py
+      - name: Browser acceptance before publication
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory build/web >/tmp/webserver.log 2>&1 &
+          node browser/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ThreeAges_Browser_Smoke
+          path: browser-smoke.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: ThreeAges_Chrome

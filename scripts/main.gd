@@ -11,7 +11,8 @@ var actual_map := false
 const SPAWN_CENTER := Vector3(9, 0, 9)
 
 func _ready() -> void:
-	get_viewport().scaling_3d_scale = 0.8
+	if not OS.has_feature("web"):
+		get_viewport().scaling_3d_scale = 0.8
 	var env := WorldEnvironment.new()
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_SKY
@@ -40,6 +41,7 @@ func _ready() -> void:
 	streamer = Streamer.new()
 	add_child(streamer)
 	actual_map = streamer.setup(player)
+	_web_status("map_loading" if actual_map else "map_missing")
 	if actual_map:
 		player.position = Vector3(9, 30, 9)
 		spawn_pending = true
@@ -69,6 +71,7 @@ func _physics_process(delta: float) -> void:
 				player.respawn(spawn)
 				player.enabled = true
 				spawn_pending = false
+				_web_status("playable")
 			else:
 				status.text = "No clear terrain spawn found. Retrying."
 				spawn_wait = 0.0
@@ -79,7 +82,7 @@ func _physics_process(delta: float) -> void:
 			status.text += " | loading spawn"
 		if OS.has_feature("web"):
 			status.text += "\nCHROME PREVIEW - central city only; PC visuals differ"
-			if player.enabled and Vector2(player.position.x,player.position.z).length() > 120.0:
+			if player.enabled and Vector2(player.position.x,player.position.z).length() > 65.0:
 				player.respawn(player.checkpoint)
 	else:
 		status.text = "MOVEMENT TEST ONLY - real map archive not prepared"
@@ -110,3 +113,7 @@ func _find_safe_spawn() -> Variant:
 			continue
 		return foot
 	return null
+
+func _web_status(state: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.threeAgesState = " + JSON.stringify(state) + "; window.dispatchEvent(new Event('threeages-state'));")

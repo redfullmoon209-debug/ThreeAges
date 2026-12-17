@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+ const page=await browser.newPage({viewport:{width:960,height:540}});
+ page.on('console',m=>{if(['warning','error'].includes(m.type())) console.log('BROWSER',m.type(),m.text().slice(0,500));});
+ page.on('pageerror',e=>console.log('PAGE_ERROR',String(e)));
+ page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));
+ try {
+   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:60000});
+   await page.waitForFunction(()=>window.threeAgesState==='playable',{},{timeout:300000});
+   await page.screenshot({path:'browser-smoke.png'});
+   console.log('BROWSER_PLAYABLE');
+ } catch(e){
+   console.log('STARTUP_STATE',await page.evaluate(()=>({state:window.threeAgesState,message:document.querySelector('#threeages-message')?.textContent,detail:document.querySelector('#threeages-detail')?.textContent})).catch(()=>null));
+   await page.screenshot({path:'browser-smoke.png'}).catch(()=>{});
+   throw e;
+ } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exit(1)});
